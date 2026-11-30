@@ -145,7 +145,7 @@ A draft angle is measured from the pull direction (+Z), as CAD programs define i
 3. Draft the side face to lean 18° inward, with the bottom face as the neutral plane. The top rim shrinks to radius 35.02, so each hole, which reaches out to radius 37, now breaks through the side near the top.
 4. Round every edge of the top face's outer loop with R 0.5. The loop runs in and out of the six break-outs.
 5. Cut a Ø120 × 80 cylindrical pocket up into the bottom face.
-6. Shell to 2 walls, removing the bottom face.
+6. Shell to 2 walls, removing the bottom face. The result is two bodies: the shell wraps the pocket in its own 2 wall, and with the bottom face gone that liner stands free in the hollow, about 9 clear of the outer wall.
 
 ## acid-8 Lattice drum: patterns on curved faces
 

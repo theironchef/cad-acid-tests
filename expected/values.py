@@ -271,7 +271,12 @@ A7 = {
     4: dict(bodies=1, vol=("delta", -QR * 0.25 * (_rim7 + _holes7) * 1.1, -_r108 * 0.25 * (_rim7 + _holes7) * 0.8),
             outside=[(35.0, 4.95, 199.95)]),
     5: dict(bodies=1, outside=[(0, 0, 40)]),
-    6: dict(bodies=1, outside=[(0, 0, 150)], inside=[(0, 0, 199)]),
+    # Two bodies. The shell wraps the pocket in its own 2 wall, a liner at r 60-62 from z 0 to 80
+    # with its roof up to z 82, and the only face that joined it to the outer wall is the bottom
+    # face the shell removes. At z = 82 the outer wall's inside face is at 100 - 82 tan 18 deg
+    # - 2 / cos 18 deg = 71.25, 9.25 clear of the liner (8.80 square to the wall), so the liner
+    # stands free in the hollow (cad-acid-tests#1). Probes: in the liner's wall, and in that gap.
+    6: dict(bodies=2, outside=[(0, 0, 150), (66, 0, 40)], inside=[(0, 0, 199), (61, 0, 40)]),
 }
 
 # ------------------------------------------------------------------ acid-8 Lattice drum
