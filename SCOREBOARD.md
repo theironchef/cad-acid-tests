@@ -11,11 +11,24 @@ Each cell is the number of stages passed before the first one that does not, out
 | Fusion 2706.1.17 | **60/72** | 6/8 wrong result | **8/8** | 6/7 refused | **6/6** | **6/6** | 4/6 wrong result | 2/6 wrong result | 5/7 wrong result | 5/6 wrong result | **6/6** | **6/6** |
 | MitCad 0.78.0 | **48/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-mitcad-0.78.0.png) | 3/6 timeout | [**6/6**](docs/img/acid-6-mitcad-0.78.0.png) | 2/6 refused | 4/7 refused | 4/6 refused | [**6/6**](docs/img/acid-10-mitcad-0.78.0.png) | [**6/6**](docs/img/acid-11-mitcad-0.78.0.png) |
 | SOLIDWORKS 2026 SP4.1 | **47/72** | **8/8** | 3/8 refused | 5/7 refused | 4/6 wrong result | 3/6 refused | **6/6** | 5/6 refused | 4/7 wrong result | 1/6 wrong result | 2/6 wrong result | **6/6** |
-| SolidCraft 0.50.0 nightly 2026-11-26 | **50/72** | [**8/8**](docs/img/acid-1-solidcraft-0.50.0-nightly-2026-11-26.png) | 3/8 refused | 5/7 refused | 2/6 refused | 3/6 refused | [**6/6**](docs/img/acid-6-solidcraft-0.50.0-nightly-2026-11-26.png) | 2/6 refused | [**7/7**](docs/img/acid-8-solidcraft-0.50.0-nightly-2026-11-26.png) | [**6/6**](docs/img/acid-9-solidcraft-0.50.0-nightly-2026-11-26.png) | 2/6 refused | [**6/6**](docs/img/acid-11-solidcraft-0.50.0-nightly-2026-11-26.png) |
-| SolidCraft 0.49.0 | **40/72** | 4/8 refused | 3/8 refused | 5/7 refused | 2/6 refused | 3/6 refused | **6/6** | 2/6 refused | 4/7 timeout | 3/6 refused | 2/6 refused | **6/6** |
-| SolidCraft 0.47.0 | **38/72** | 4/8 refused | 3/8 refused | 5/7 refused | 2/6 refused | 3/6 refused | **6/6** | 2/6 refused | 2/7 wrong result | 3/6 refused | 2/6 refused | **6/6** |
-| SolidCraft 0.46.2 | **38/72** | 4/8 refused | 3/8 refused | 5/7 refused | 2/6 refused | 3/6 refused | **6/6** | 2/6 refused | 2/7 wrong result | 3/6 refused | 2/6 refused | **6/6** |
-| SolidCraft 0.46.1 | **37/72** | 4/8 refused | 3/8 refused | 5/7 refused | 2/6 refused | 3/6 refused | **6/6** | 2/6 refused | 2/7 wrong result | 3/6 refused | 1/6 refused | **6/6** |
-| SolidCraft 0.45.0 | **37/72** | 4/8 refused | 3/8 refused | 5/7 refused | 2/6 refused | 3/6 refused | **6/6** | 2/6 refused | 2/7 wrong result | 3/6 refused | 1/6 refused | **6/6** |
-| SolidCraft 0.44.0 | **34/72** | 3/8 timeout | 3/8 refused | 5/7 refused | 2/6 refused | 3/6 refused | 4/6 refused | 2/6 refused | 2/7 refused | 3/6 refused | 1/6 refused | **6/6** |
-| SolidCraft 0.30.1 | **20/72** | 0/8 wrong result | 3/8 refused | 5/7 refused | 1/6 wrong result | 4/6 refused | 0/6 wrong result | 0/6 wrong result | 0/7 wrong result | 0/6 wrong result | 1/6 wrong result | **6/6** |
+
+## History
+
+The table shows each program's latest version. Below, each program with more than one run: its total score by version.
+
+### SolidCraft
+
+![SolidCraft total score by version](docs/img/history-solidcraft.svg)
+
+| Version | Total |
+|---|---|
+| SolidCraft 0.52.0 | 51/72 |
+| SolidCraft 0.50.0 nightly 2026-11-26 | 50/72 |
+| SolidCraft 0.49.0 | 40/72 |
+| SolidCraft 0.47.0 | 38/72 |
+| SolidCraft 0.46.2 | 38/72 |
+| SolidCraft 0.46.1 | 37/72 |
+| SolidCraft 0.45.0 | 37/72 |
+| SolidCraft 0.44.0 | 34/72 |
+| SolidCraft 0.30.1 | 20/72 |
+
