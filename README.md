@@ -80,3 +80,7 @@ python solidcore/acid.py --kernel-ops [acid-1 ...]
 The default run is stage-faithful (`results/solidcore-<sha>-full.jsonl`): every stage as TESTS.md asks, with the kernel's rounds, shells, drafts, extrude, loft and screw sweep. `--kernel-ops` instead runs the shared neutral spec [`expected/kernel_ops.py`](expected/kernel_ops.py) op for op, the same ops in the same order with the same numbers as the kernel-near Fusion harness, so the two rows compare 1 : 1. Each neutral op is one solidcore-ops call, except a cylinder off the Z axis, which is made on Z, then turned and moved. Its stages marked not expressible are "not run". It writes pipeline `solidcore-kernel` to `results/solidcore-kernel-<sha>.jsonl`.
 
 It needs the kernel's Rust toolchain, which `solidcore/rust-toolchain.toml` pins. Set `CARGO_TARGET_DIR` to keep the build out of the repository.
+
+## Licence
+
+This repository is licensed under the [Apache License 2.0](LICENSE): the tests, the harnesses, the expected values, the results and the site. Each CAD program it runs keeps its own licence. The design files the commercial programs built (in `fusion/models/` and `solidworks/`) are this repository's own builds of its tests, and they are released under the same licence.
