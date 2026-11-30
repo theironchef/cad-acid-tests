@@ -6,7 +6,7 @@ Each cell is the number of stages passed before the first one that does not, out
 
 | Program | Total | [acid-1](docs/img/acid-1-sketch.png) | [acid-2](docs/img/acid-2-sketch.png) | [acid-3](docs/img/acid-3-sketch.png) | [acid-4](docs/img/acid-4-sketch.png) | [acid-5](docs/img/acid-5-sketch.png) | [acid-6](docs/img/acid-6-sketch.png) | [acid-7](docs/img/acid-7-sketch.png) | [acid-8](docs/img/acid-8-sketch.png) | [acid-9](docs/img/acid-9-sketch.png) | [acid-10](docs/img/acid-10-sketch.png) | [acid-11](docs/img/acid-11-sketch.png) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SolidCraft 0.52.0 | **51/72** | [**8/8**](docs/img/acid-1-solidcraft-0.52.0.png) | 3/8 timeout | 5/7 timeout | 2/6 refused | 2/6 refused | [**6/6**](docs/img/acid-6-solidcraft-0.52.0.png) | [**6/6**](docs/img/acid-7-solidcraft-0.52.0.png) | 4/7 timeout | [**6/6**](docs/img/acid-9-solidcraft-0.52.0.png) | 3/6 wrong result | [**6/6**](docs/img/acid-11-solidcraft-0.52.0.png) |
+| SolidCraft 0.53.0 | **53/72** | [**8/8**](docs/img/acid-1-solidcraft-0.53.0.png) | 3/8 timeout | 5/7 timeout | 3/6 wrong result | 3/6 refused | [**6/6**](docs/img/acid-6-solidcraft-0.53.0.png) | [**6/6**](docs/img/acid-7-solidcraft-0.53.0.png) | 4/7 timeout | [**6/6**](docs/img/acid-9-solidcraft-0.53.0.png) | 3/6 wrong result | [**6/6**](docs/img/acid-11-solidcraft-0.53.0.png) |
 | FreeCAD 1.1.4 | **46/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-freecad-1.1.4.png) | 4/6 refused | 3/6 wrong result | 2/6 wrong result | 4/7 wrong result | 4/6 refused | [**6/6**](docs/img/acid-10-freecad-1.1.4.png) | [**6/6**](docs/img/acid-11-freecad-1.1.4.png) |
 | Fusion 2706.1.17 | **60/72** | 6/8 wrong result | **8/8** | 6/7 refused | **6/6** | **6/6** | 4/6 wrong result | 2/6 wrong result | 5/7 wrong result | 5/6 wrong result | **6/6** | **6/6** |
 | MitCad 0.78.0 | **48/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-mitcad-0.78.0.png) | 3/6 timeout | [**6/6**](docs/img/acid-6-mitcad-0.78.0.png) | 2/6 refused | 4/7 refused | 4/6 refused | [**6/6**](docs/img/acid-10-mitcad-0.78.0.png) | [**6/6**](docs/img/acid-11-mitcad-0.78.0.png) |
@@ -22,6 +22,7 @@ The table shows each program's latest version. Below, each program with more tha
 
 | Version | Total |
 |---|---|
+| SolidCraft 0.53.0 | 53/72 |
 | SolidCraft 0.52.0 | 51/72 |
 | SolidCraft 0.50.0 nightly 2026-11-26 | 50/72 |
 | SolidCraft 0.49.0 | 40/72 |
