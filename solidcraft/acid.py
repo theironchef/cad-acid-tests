@@ -103,8 +103,10 @@ def acid2():
         [C("solid.shell", faces=[[0, 0, 0]], thickness=1.5, direction="inside", body="Part")],
         [cyl(2, 50, [x, y, -5]) for x in (-30, 30) for y in (-12, 12)],
         [C("solid.mirror", bodies=["Part"], plane={"origin": [80, 0, 0], "normal": [1, 0, 0]})],
+        # "@mirrored" is the copy stage 7's mirror made, named as the mirror's own result names it (SolidCraft
+        # calls it "Part (2)"), not a name assumed here
         [box(50, 10, 5, corner=[55, -5, 0], body_name="Bar"),
-         C("solid.combine", target="Part", tools=["Part (1)", "Bar"], operation="join")],
+         C("solid.combine", target="Part", tools=["@mirrored", "Bar"], operation="join")],
     ]
 
 
@@ -420,11 +422,28 @@ def probe_size(cli, tmp):
     raise RuntimeError("this release builds no probe cube up to 0.02 mm")
 
 
-def with_upper(stage_cmds, so_far, cli, tmp):
+def resolve_created(cmds_so_far, cli, tmp, command):
+    """acid-2 stage 8 joins the copy that stage 7's mirror made: the body the last `command` step created, as that
+    step's own result (created_bodies) names it."""
+    res, err, _ = run_cli(cli, cmds_so_far, 600, tmp)
+    if err:
+        return None
+    for c, r in reversed(list(zip(cmds_so_far, res))):
+        if c["command"] == command and isinstance(r, dict) and r.get("created_bodies"):
+            return r["created_bodies"][0]
+    return None
+
+
+def with_resolved(stage_cmds, so_far, cli, tmp):
+    """The stage's commands with "@upper" and "@mirrored" replaced by the names the CLI gave those bodies."""
     if any(c["params"].get("bodies") == ["@upper"] for c in stage_cmds):
         up = resolve_upper(so_far, cli, tmp)
         stage_cmds = [dict(c, params=dict(c["params"], bodies=[up])) if c["params"].get("bodies") == ["@upper"]
                       else c for c in stage_cmds]
+    if any("@mirrored" in (c["params"].get("tools") or []) for c in stage_cmds):
+        mir = resolve_created(so_far, cli, tmp, "solid.mirror")
+        stage_cmds = [dict(c, params=dict(c["params"], tools=[mir if t == "@mirrored" else t for t in c["params"]["tools"]]))
+                      if "@mirrored" in (c["params"].get("tools") or []) else c for c in stage_cmds]
     return stage_cmds
 
 
@@ -451,7 +470,7 @@ def render_only(cli, test, version, out, limit, tmp):
         return
     so_far = []
     for stage_cmds in BUILDERS[test]():
-        so_far = so_far + with_upper(stage_cmds, so_far, cli, tmp)
+        so_far = so_far + with_resolved(stage_cmds, so_far, cli, tmp)
     render_finished(cli, test, version, so_far, limit, tmp)
 
 
@@ -459,7 +478,7 @@ def run_test(cli, test, version, out, limit, tmp):
     stages = BUILDERS[test]()
     so_far, prev_v, spent, passed = [], None, 0.0, 0
     for n, stage_cmds in enumerate(stages, 1):
-        stage_cmds = with_upper(stage_cmds, so_far, cli, tmp)
+        stage_cmds = with_resolved(stage_cmds, so_far, cli, tmp)
         cmds = so_far + stage_cmds
         res, err, secs = run_cli(cli, cmds + [C("inspect.measure")] + probes_for(test, n), limit + spent * 2 + 60, tmp)
         rec = {"pipeline": "solidcraft", "version": version, "test": test, "stage": n}
