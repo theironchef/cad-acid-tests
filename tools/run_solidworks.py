@@ -31,7 +31,8 @@ import render  # noqa: E402  (numpy is needed only to draw, and only once a test
 import values  # noqa: E402
 HARNESS = os.path.join(ROOT, "solidworks", "acid.py")
 ALL = ["acid-%d" % i for i in range(1, 12)]
-HARMLESS = {"tooltips_class32", "SysShadow", "#32768", "IME", "MSCTFIME UI", "swBalloonTip"}
+# Internet Explorer_Hidden: a 0 x 0 tool window SOLIDWORKS 2027 keeps for its embedded web content, not a dialog
+HARMLESS = {"tooltips_class32", "SysShadow", "#32768", "IME", "MSCTFIME UI", "swBalloonTip", "Internet Explorer_Hidden"}
 
 
 class Stop(Exception):
