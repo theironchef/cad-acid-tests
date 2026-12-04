@@ -90,6 +90,7 @@ VERSION = None
 swDocPART, swDocASSEMBLY = 1, 2
 swDefaultTemplatePart, swDefaultTemplateAssembly = 8, 9
 swUnitSystem, swUnitSystem_MMGS, swUnitsLinearDecimalPlaces = 263, 5, 49
+swSTLDontTranslateToPositive, swSTLComponentsIntoOneFile = 71, 72   # swUserPreferenceToggle_e
 swEndCondBlind, swEndCondThroughAll, swEndCondMidPlane = 0, 1, 6
 SWBODYINTERSECT, SWBODYCUT, SWBODYADD = 15901, 15902, 15903
 swRefPlaneDistance, swRefPlaneAngle, swRefPlaneCoincident, swRefPlaneFlip = 8, 16, 4, 256
@@ -1917,11 +1918,40 @@ def main():
             prev_v = m["volume_mm3"]
             passed += not bad
         if passed == len(values.TESTS[TEST]) and os.environ.get("AT_MESH"):
-            # the finished output for the site (tools/run_solidworks.py renders it); SOLIDWORKS writes an STL when
-            # the name ends in .stl, and may write an assembly as one file per component, named after this one
+            # The finished output for the site (tools/run_solidworks.py renders it), as one STL in model
+            # coordinates; SOLIDWORKS writes an STL when the name ends in .stl. Measured on 2027 SP0.0:
+            # - it writes the STL from the display tessellation, which a run that never draws (window minimised,
+            #   CommandInProgress on) does not have, so the STL held no triangles: every document, an assembly's
+            #   components first, is made the active one (only that one is tessellated), rebuilt and redrawn just
+            #   before the save (a measurement in between loses it again);
+            # - by default it moves the mesh into positive space and writes an assembly one file per component:
+            #   both export options are set for the save and put back after it.
+            # The picture must be of the body that passed, so the volume is measured after the save, and a changed
+            # one discards the STL.
             try:
-                os.makedirs(os.path.dirname(os.environ["AT_MESH"]), exist_ok=True)
-                state.save(os.environ["AT_MESH"])
+                mesh = os.environ["AT_MESH"]
+                os.makedirs(os.path.dirname(mesh), exist_ok=True)
+                sw = SES.sw
+                keep = {k: bool(sw.GetUserPreferenceToggle(k))
+                        for k in (swSTLDontTranslateToPositive, swSTLComponentsIntoOneFile)}
+                try:
+                    for k in keep:
+                        sw.SetUserPreferenceToggle(k, True)
+                    for d in [g(c, "GetModelDoc2") for c in getattr(state, "comps", [])] + [state.doc]:
+                        err = VARIANT(pythoncom.VT_BYREF | pythoncom.VT_I4, 0)
+                        sw.ActivateDoc3(g(d, "GetTitle"), False, 0, err)
+                        d.ForceRebuild3(False)
+                        d.GraphicsRedraw2()
+                    state.save(mesh)
+                finally:
+                    for k, was in keep.items():
+                        sw.SetUserPreferenceToggle(k, was)
+                v = measure(state)[0]["volume_mm3"]
+                if abs(v - prev_v) > 1e-9 * max(1.0, abs(prev_v)):
+                    for f in os.listdir(os.path.dirname(mesh)):
+                        if f.lower().startswith(os.path.splitext(os.path.basename(mesh))[0].lower()):
+                            os.remove(os.path.join(os.path.dirname(mesh), f))
+                    raise RuntimeError("the rebuild changed the volume from %.6f to %.6f" % (prev_v, v))
             except Exception as e:
                 print("the finished output was not exported: %s" % e, flush=True)
     finally:

@@ -427,9 +427,8 @@ versions are in the history below.</p>
 booleans, offsets and patterns, in numpy) with no CAD kernel, and checked against the hand-derived volumes in
 <code>expected/values.py</code>, so it owes nothing to any program it is compared with. Rounds, drafts and the spline
 outline are approximated, as each note says. Beside it is what each program built where it passed every stage, and
-so every check. The harnesses render that on the run, in the same view and style: SolidCraft's and FreeCAD's are
-here, and so are Fusion's; SOLIDWORKS's appear with its next run. A split part is drawn in one piece, and a part built far
-from the origin is drawn in its own frame.</p>
+so every check. The harnesses render that on the run, in the same view and style. A split part is drawn in one
+piece, and a part built far from the origin is drawn in its own frame.</p>
 %s
 <h2>How a stage is checked</h2>
 <p>Each stage must build within 300 s, leave valid closed solids and the stated number of bodies, and give the right

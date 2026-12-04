@@ -10,7 +10,7 @@ Each cell is the number of stages passed before the first one that does not, out
 | FreeCAD 26.3.0 | **46/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-freecad-26.3.0.png) | 4/6 refused | 3/6 wrong result | 2/6 wrong result | 4/7 wrong result | 4/6 refused | [**6/6**](docs/img/acid-10-freecad-26.3.0.png) | [**6/6**](docs/img/acid-11-freecad-26.3.0.png) |
 | Fusion 2707.1.23 | **60/72** | 6/8 wrong result | [**8/8**](docs/img/acid-2-fusion-2707.1.23.png) | 6/7 refused | [**6/6**](docs/img/acid-4-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-5-fusion-2707.1.23.png) | 4/6 wrong result | 2/6 wrong result | 5/7 wrong result | 5/6 wrong result | [**6/6**](docs/img/acid-10-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-11-fusion-2707.1.23.png) |
 | MitCad 0.81.0 | **55/72** | 4/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-mitcad-0.81.0.png) | 5/6 refused | [**6/6**](docs/img/acid-6-mitcad-0.81.0.png) | 3/6 refused | [**7/7**](docs/img/acid-8-mitcad-0.81.0.png) | 4/6 refused | [**6/6**](docs/img/acid-10-mitcad-0.81.0.png) | [**6/6**](docs/img/acid-11-mitcad-0.81.0.png) |
-| SOLIDWORKS 2027 SP0.0 | **53/72** | **8/8** | 3/8 refused | 5/7 refused | 4/6 wrong result | 3/6 refused | **6/6** | 5/6 refused | 4/7 wrong result | **6/6** | 3/6 refused | **6/6** |
+| SOLIDWORKS 2027 SP0.0 | **53/72** | [**8/8**](docs/img/acid-1-solidworks-2027-sp0.0.png) | 3/8 refused | 5/7 refused | 4/6 wrong result | 3/6 refused | [**6/6**](docs/img/acid-6-solidworks-2027-sp0.0.png) | 5/6 refused | 4/7 wrong result | [**6/6**](docs/img/acid-9-solidworks-2027-sp0.0.png) | 3/6 refused | [**6/6**](docs/img/acid-11-solidworks-2027-sp0.0.png) |
 
 ## History
 
