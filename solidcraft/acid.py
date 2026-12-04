@@ -12,6 +12,9 @@ Older releases (0.30.1) refuse a box as small as 0.0002 mm ("cannot attach a pla
 on one plane"): the probe is then the smallest of 0.002 and 0.02 mm that the release builds, recorded as
 probe_mm with each result. The half-overlap test stays exact in principle at any size (on a flat face the
 overlap is 0.5 + d/h for a point d inside); it leans more on the kernel's volume for points very near a face.
+SolidCraft also refuses the cube far from the origin (0.53.0 to 0.55.0 refuse a 0.0002 or 0.002 mm box centred
+1e6 mm out: "profile has no area"). A stage whose run stops at one of its own probe cubes that way is run again
+with the next size up, 0.002 then 0.02 mm, and records the size it used as probe_mm.
 A stage that does not finish within --limit seconds (on top of the earlier stages' time) is a hang.
 
 When a test passes every stage, its finished output is exported (file.export, STL) to meshes/ (gitignored) and
@@ -25,6 +28,7 @@ on a cone, so the absolute angles in TESTS.md are converted here; the geometry a
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -356,7 +360,8 @@ def resolve_upper(cmds_so_far, cli, tmp):
     return max(bodies, key=lambda b: b["bbox"]["max"][2])["name"]
 
 
-def check(test, stage, res, n_cmds, prev_volume, cli_stage_ms):
+def check(test, stage, res, n_cmds, prev_volume, cli_stage_ms, probe=None):
+    probe = probe or PROBE
     exp = values.TESTS[test][stage]
     meas = res[n_cmds]  # the inspect.measure right after the stage
     bodies = [b for b in meas["bodies"] if not b["name"].startswith("probe_")]
@@ -393,20 +398,28 @@ def check(test, stage, res, n_cmds, prev_volume, cli_stage_ms):
             if key in {tuple(round(c, 6) for c in q) for q in SKIP_PROBES.get(test, ())}:
                 skipped.append(key)
                 continue
-            is_in = over.get("probe_%s_%d" % (kind, j), 0) >= 0.5 * PROBE ** 3
+            is_in = over.get("probe_%s_%d" % (kind, j), 0) >= 0.5 * probe ** 3
             if is_in != (kind == "inside"):
                 bad.append("%r should be %s" % (key, kind))
     return m, bad, skipped
 
 
-def probes_for(test, stage):
+def probes_for(test, stage, size=None):
+    size = size or PROBE
     exp = values.TESTS[test][stage]
     cmds = []
     for kind in ("inside", "outside"):
         for j, p in enumerate(exp.get(kind, [])):
-            cmds.append(box(PROBE, PROBE, PROBE, center=list(p), body_name="probe_%s_%d" % (kind, j)))
+            cmds.append(box(size, size, size, center=list(p), body_name="probe_%s_%d" % (kind, j)))
     names = [c["params"]["body_name"] for c in cmds]
     return cmds + ([C("inspect.clearance", against=names, min_volume=1e-18)] if names else [C("inspect.measure")])
+
+
+def probe_refused(err, n_model):
+    """Whether the run stopped at one of the stage's own probe cubes, after the model's commands and the measure,
+    because SolidCraft refused the cube itself."""
+    m = re.match(r"error: step (\d+) \(solid\.box\): invalid input: profile has no area", err or "")
+    return bool(m) and int(m.group(1)) > n_model + 1
 
 
 def probe_size(cli, tmp):
@@ -480,17 +493,24 @@ def run_test(cli, test, version, out, limit, tmp):
     for n, stage_cmds in enumerate(stages, 1):
         stage_cmds = with_resolved(stage_cmds, so_far, cli, tmp)
         cmds = so_far + stage_cmds
-        res, err, secs = run_cli(cli, cmds + [C("inspect.measure")] + probes_for(test, n), limit + spent * 2 + 60, tmp)
+        size = PROBE
+        while True:
+            res, err, secs = run_cli(cli, cmds + [C("inspect.measure")] + probes_for(test, n, size),
+                                     limit + spent * 2 + 60, tmp)
+            bigger = [s for s in (0.002, 0.02) if s > size]
+            if not (bigger and probe_refused(err, len(cmds))):
+                break
+            size = bigger[0]
         rec = {"pipeline": "solidcraft", "version": version, "test": test, "stage": n}
-        if PROBE != 0.0002:
-            rec["probe_mm"] = PROBE
+        if size != 0.0002:
+            rec["probe_mm"] = size
         if err == "timeout":
             rec.update(outcome="hang", seconds=limit, detail="no result within %d s" % limit)
         elif err:
             rec.update(outcome="error", seconds=round(secs, 3), detail=err)
         else:
             stage_ms = sum(r.get("ms", 0) or 0 for r in res[len(so_far):len(cmds)] if isinstance(r, dict))
-            m, bad, skipped = check(test, n, res, len(cmds), prev_v, stage_ms)
+            m, bad, skipped = check(test, n, res, len(cmds), prev_v, stage_ms, size)
             exp = values.TESTS[test][n]
             if "motion" in exp or "interference" in exp:
                 bad += check_assembly(exp, res[:len(cmds)], len(so_far))
