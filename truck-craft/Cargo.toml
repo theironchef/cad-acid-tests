@@ -1,0 +1,13 @@
+[package]
+name = "acid-truck-craft"
+version = "0.1.1"
+edition = "2024"
+publish = false
+description = "The acid tests built with truck-craft 0.1.1 from crates.io, stage by stage"
+
+[dependencies]
+truck-craft = { version = "=0.1.1", features = ["full"] }
+serde_json = "1"
+
+[profile.release]
+debug = 0
