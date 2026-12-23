@@ -225,6 +225,17 @@ def md_inline(t):
     return t
 
 
+def earlier_checks(per):
+    """Whether a run was graded under the checks used before December 23, 2026, which recorded no face counts."""
+    return not any("faces" in (r.get("measured") or {}) for stages in per.values() for r in stages.values())
+
+
+def earlier_note(runs):
+    """The sentence under the table for the runs marked with a star, or nothing."""
+    old = [label(p, v) for (p, v), per in runs.items() if earlier_checks(per)]
+    return ("* %s: graded under the checks used before December 23, 2026, and not run again yet." % ", ".join(old)) if old else ""
+
+
 def scoreboard_md(tests, all_runs):
     runs = latest_runs(all_runs)
     keys = list(values.TESTS)
@@ -243,7 +254,10 @@ def scoreboard_md(tests, all_runs):
                 cells.append("[**%d/%d**](docs/img/%s)" % (s, n, img) if img else "**%d/%d**" % (s, n))
             else:
                 cells.append("%d/%d %s" % (s, n, WHY.get(r["outcome"], "not run") if r else "not run"))
-        lines.append("| %s | **%d/%d** | %s |" % (label(pipe, ver), tot, of, " | ".join(cells)))
+        lines.append("| %s | **%d/%d** | %s |" % (label(pipe, ver) + (" \\*" if earlier_checks(per) else ""), tot, of,
+                                                  " | ".join(cells)))
+    if earlier_note(runs):
+        lines += ["", "\\" + earlier_note(runs)]
     hist = histories(all_runs)
     if hist:
         lines += ["", "## History", "",
@@ -382,7 +396,7 @@ def page(tests, all_runs):
                 why = thumb(img, "%s, %s: what it built, all %d stages complete" % (label(pipe, ver), k, n))
             cells.append('<td><span class="cell %s">%d/%d</span>%s</td>' % (cls, s, n, why))
         rows.append("<tr><td><strong>%s</strong></td><td><strong>%d/%d</strong></td>%s</tr>"
-                    % (html.escape(label(pipe, ver)), tot, of, "".join(cells)))
+                    % (html.escape(label(pipe, ver)) + (" *" if earlier_checks(per) else ""), tot, of, "".join(cells)))
     cards = []
     for k in keys:
         t = tests.get(k, {})
@@ -415,7 +429,7 @@ Each test is built from the kinds of geometry that broke most often in a 10,000-
 <a href="https://github.com/dutchman-cad/stress-corpus">stress corpus</a>.</p>
 <h2>Results</h2>
 <div class="tablewrap"><table><thead><tr><th>Program</th><th>Total</th>%s</tr></thead><tbody>%s</tbody></table></div>
-<p class="legend">Green: every stage passes. Amber: some stages pass. Red: none pass. Under each score: what stopped
+%s<p class="legend">Green: every stage passes. Amber: some stages pass. Red: none pass. Under each score: what stopped
 it, and at which stage. "Refused" means the program raised an error. "Wrong result" means it built something that
 fails a check (body count, validity, volume, or a point that should be inside or outside). "Timeout" means it took
 longer than 300 s. Under each test's name, a sketch of what it should look like; in a cell where a program
@@ -438,8 +452,8 @@ numerically, so an exact volume gets 1e-5 relative tolerance. A round or a shell
 worked out from the dimensions, and so do spline solids, because some programs integrate their volume coarsely:
 FreeCAD 1.1.4's is 0.15%% low on the acid-2 outline. acid-5's 0.00002 bevel and round are too small to measure, so the
 faces they add are counted.</p>
-<p>The checks were tightened on December 23, 2026, and every program's latest version was run again under them. The earlier
-versions in the history were checked under the older, looser rules.</p>
+<p>The checks were tightened on December 23, 2026, and the latest versions in the table were run again under them, except any
+marked with a star. The earlier versions in the history were checked under the older, looser rules.</p>
 <p>Every test uses only built-in operations: solid modelling for acid-1 to acid-10, and the program's own assembly tools for acid-11 (in FreeCAD, its built-in Assembly workbench; in Fusion, joints and a motion link; in SOLIDWORKS, mates and Interference Detection). There is no sheet metal, and nothing from a plug-in or an add-on.
 The construction, the picks and the expected values are in the
 <a href="https://github.com/theironchef/cad-acid-tests">repository</a>: <code>TESTS.md</code>, <code>PLAN.md</code> and
@@ -450,7 +464,8 @@ The construction, the picks and the expected values are in the
 <code>solidcraft-cli</code>), FreeCAD (its public Python API, run as a separate program), Fusion (its public API, through
 its local MCP server) and SOLIDWORKS (its COM API, run as a separate program).</footer>
 </main></body></html>
-""" % (CSS, head, "".join(rows), history_section(all_runs), looks(tests, runs), "".join(cards))
+""" % (CSS, head, "".join(rows),
+       '<p class="legend">%s</p>\n' % html.escape(earlier_note(runs)) if earlier_note(runs) else "", history_section(all_runs), looks(tests, runs), "".join(cards))
 
 
 def main():

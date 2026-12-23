@@ -28,7 +28,7 @@ The values are in [`expected/values.py`](expected/values.py). It is plain Python
 
 The integrals too heavy for `values.py` to repeat on every import are worked out in [`expected/quadrature.py`](expected/quadrature.py), again from the dimensions alone. It needs numpy, and `python expected/quadrature.py` checks every number held in `values.py` against it. The volume and face rules are one pair of functions in `values.py` that every harness calls.
 
-**The checks were tightened on December 23, 2026.** Before that, a missing thread, a bevel or round that did nothing, a square pin, a mirrored body in the wrong place and a shell wall of the wrong thickness could pass, and a split could fail on a program's own measuring noise. Each program's current release was run again under these checks. Results of older releases were made under the earlier ones.
+**The checks were tightened on December 23, 2026.** Before that, a missing thread, a bevel or round that did nothing, a square pin, a mirrored body in the wrong place and a shell wall of the wrong thickness could pass, and a split could fail on a program's own measuring noise. Each program's current release was run again under these checks, except any the scoreboard marks with a star. Results of older releases were made under the earlier ones.
 
 ## How each program is run
 
