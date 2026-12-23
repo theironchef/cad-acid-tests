@@ -236,6 +236,15 @@ def earlier_note(runs):
     return ("* %s: graded under the checks used before December 23, 2026, and not run again yet." % ", ".join(old)) if old else ""
 
 
+# Programs whose runs are of pre-release test builds, and what the note under the table says of them.
+TEST_BUILDS = {"solidcraft-scx": "a pre-release test build of SolidCraft on scx, a new geometry kernel, not a SolidCraft release"}
+
+
+def test_build_notes(runs):
+    """A sentence under the table for each row that is a pre-release test build."""
+    return ["%s: %s." % (label(p, v), TEST_BUILDS[p]) for p, v in runs if p in TEST_BUILDS]
+
+
 def scoreboard_md(tests, all_runs):
     runs = latest_runs(all_runs)
     keys = list(values.TESTS)
@@ -258,6 +267,8 @@ def scoreboard_md(tests, all_runs):
                                                   " | ".join(cells)))
     if earlier_note(runs):
         lines += ["", "\\" + earlier_note(runs)]
+    for note in test_build_notes(runs):
+        lines += ["", note]
     hist = histories(all_runs)
     if hist:
         lines += ["", "## History", "",
@@ -466,7 +477,8 @@ The construction, the picks and the expected values are in the
 its local MCP server) and SOLIDWORKS (its COM API, run as a separate program).</footer>
 </main></body></html>
 """ % (CSS, head, "".join(rows),
-       '<p class="legend">%s</p>\n' % html.escape(earlier_note(runs)) if earlier_note(runs) else "", history_section(all_runs), looks(tests, runs), "".join(cards))
+       ('<p class="legend">%s</p>\n' % html.escape(earlier_note(runs)) if earlier_note(runs) else "")
+       + "".join('<p class="legend">%s</p>\n' % html.escape(n) for n in test_build_notes(runs)), history_section(all_runs), looks(tests, runs), "".join(cards))
 
 
 def main():

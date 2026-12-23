@@ -16,6 +16,8 @@ Each cell is the number of stages passed before the first one that does not, out
 
 \* SOLIDWORKS 2027 SP0.0: graded under the checks used before December 23, 2026, and not run again yet.
 
+Solidcraft SCX g1204: a pre-release test build of SolidCraft on scx, a new geometry kernel, not a SolidCraft release.
+
 ## History
 
 The table shows each program's latest version. Below, each program with more than one run: its total score by version.
