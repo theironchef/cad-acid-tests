@@ -32,7 +32,7 @@ The details are in [PLAN.md](PLAN.md).
 
 - [`TESTS.md`](TESTS.md): the eleven tests, acid-1 to acid-11, with why each exists, what it stresses in a kernel, and every dimension.
 - [`PLAN.md`](PLAN.md): conventions, checks, and how each program is run.
-- [`expected/values.py`](expected/values.py): the expected values and probe points for every stage.
+- [`expected/values.py`](expected/values.py): the expected values and probe points for every stage, and the volume checks every harness shares. [`expected/quadrature.py`](expected/quadrature.py) works out its heavier integrals.
 - `freecad/`, `fusion/`, `mitcad/`, `solidcraft/`, `solidworks/`, `threedbuilds/`: one harness per program.
 - `solidcore/`: the kernel-only harness for SolidCraft's kernel (below).
 - `results/`: one JSON line per program, version, test and stage.

@@ -50,18 +50,7 @@ def check(test, stage, meas, probes, prev_volume):
         bad.append("not a closed solid")
     if "bodies" in exp and m["bodies"] != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (m["bodies"], exp["bodies"]))
-    v = exp.get("vol")
-    if v:
-        slack = values.DELTA_SLACK_REL * abs(prev_volume or 0)
-        if v[0] == "exact" and abs(vol - v[1]) > values.EXACT_REL * max(1.0, abs(v[1])):
-            bad.append("volume %.6f, expected %.6f" % (vol, v[1]))
-        elif v[0] == "window" and not v[1] <= vol <= v[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (vol, v[1], v[2]))
-        elif v[0] == "delta" and prev_volume is not None and not v[1] - slack <= vol - prev_volume <= v[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (vol - prev_volume, v[1], v[2]))
-    for sv in exp.get("solid_vol", []):
-        if not any(abs(b - sv) <= values.EXACT_REL * max(1.0, sv) for b in meas["solid_vols"]):
-            bad.append("no solid of volume %.6f (have %s)" % (sv, ", ".join("%.6f" % b for b in meas["solid_vols"])))
+    bad += values.volume_problems(exp, vol, prev_volume, meas["solid_vols"])
     for pr, got in zip(probes, meas["probes"]):
         if got != pr["want"]:
             key = tuple(round(c, 6) for c in pr["p"])

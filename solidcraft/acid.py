@@ -360,31 +360,27 @@ def resolve_upper(cmds_so_far, cli, tmp):
     return max(bodies, key=lambda b: b["bbox"]["max"][2])["name"]
 
 
-def check(test, stage, res, n_cmds, prev_volume, cli_stage_ms, probe=None):
+def face_count(bodies):
+    """The faces of all the bodies inspect.measure lists, or None for a release that does not count them."""
+    counts = [b.get("faces") for b in bodies]
+    return sum(counts) if counts and all(isinstance(c, int) for c in counts) else None
+
+
+def check(test, stage, res, n_cmds, prev_volume, cli_stage_ms, probe=None, prev_faces=None):
     probe = probe or PROBE
     exp = values.TESTS[test][stage]
     meas = res[n_cmds]  # the inspect.measure right after the stage
     bodies = [b for b in meas["bodies"] if not b["name"].startswith("probe_")]
     closed = all(b.get("closed") for b in bodies)
     vol = sum(b.get("volume_mm3") or 0 for b in bodies)
-    m = {"bodies": len(bodies), "volume_mm3": vol, "valid": bool(closed)}
+    m = {"bodies": len(bodies), "volume_mm3": vol, "valid": bool(closed), "faces": face_count(bodies)}
     bad = []
     if not closed:
         bad.append("not a closed solid")
     if "bodies" in exp and m["bodies"] != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (m["bodies"], exp["bodies"]))
-    v = exp.get("vol")
-    if v:
-        slack = values.DELTA_SLACK_REL * abs(prev_volume or 0)
-        if v[0] == "exact" and abs(vol - v[1]) > values.EXACT_REL * max(1.0, abs(v[1])):
-            bad.append("volume %.6f, expected %.6f" % (vol, v[1]))
-        elif v[0] == "window" and not v[1] <= vol <= v[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (vol, v[1], v[2]))
-        elif v[0] == "delta" and prev_volume is not None and not v[1] - slack <= vol - prev_volume <= v[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (vol - prev_volume, v[1], v[2]))
-    for sv in exp.get("solid_vol", []):
-        if not any(abs((b.get("volume_mm3") or 0) - sv) <= values.EXACT_REL * max(1.0, sv) for b in bodies):
-            bad.append("no solid of volume %.6f" % sv)
+    bad += values.volume_problems(exp, vol, prev_volume, [b.get("volume_mm3") for b in bodies])
+    bad += values.face_problems(exp, m["faces"], prev_faces)
     inter = res[-1]
     over = {}
     for i in inter.get("overlaps", []):
@@ -460,15 +456,24 @@ def with_resolved(stage_cmds, so_far, cli, tmp):
     return stage_cmds
 
 
+# How finely a finished output is meshed for its picture. "fine" allows a chord of 5e-5 of the body's size: 0.05 mm on
+# acid-6's Ø1000 sphere, which leaves its Ø0.12 pin four-sided, and so does "finest" (measured on 0.70.0). acid-6 takes
+# the smallest chord the command accepts instead, without shaping the triangles, which spends its points elsewhere.
+MESH = {"acid-6": dict(chord=0.001, curved_faces="chord")}
+
+
 def render_finished(cli, test, version, cmds, limit, tmp):
     """Export the finished output of a test that passed every stage, and render it for the site."""
     mesh = os.path.join(render.MESHES, "%s-%s.stl" % (test, render.slug(version)))
     os.makedirs(render.MESHES, exist_ok=True)
     if os.path.exists(mesh):
         os.remove(mesh)
-    # file.export rather than run --out: its reply names any body it could not mesh, and "fine" keeps acid-6's
-    # Ø1 ring and needle round beside the Ø1000 sphere
-    res, err, _ = run_cli(cli, cmds + [C("file.export", path=mesh, quality="fine")], limit * 4 + 600, tmp)
+    # file.export rather than run --out: its reply names any body it could not mesh
+    for how in ([MESH[test]] if test in MESH else []) + [dict(quality="fine")]:  # an older release may not take MESH's
+        res, err, _ = run_cli(cli, cmds + [C("file.export", path=mesh, **how)], limit * 4 + 600, tmp)
+        if not err and os.path.exists(mesh):
+            break
+        print("%s: no mesh with %s (%s)" % (test, how, err or "no file"), flush=True)
     if err or not os.path.exists(mesh):
         print("%s: the finished output was not exported (%s)" % (test, err or "no file"), flush=True)
         return None
@@ -489,7 +494,7 @@ def render_only(cli, test, version, out, limit, tmp):
 
 def run_test(cli, test, version, out, limit, tmp):
     stages = BUILDERS[test]()
-    so_far, prev_v, spent, passed = [], None, 0.0, 0
+    so_far, prev_v, prev_f, spent, passed = [], None, None, 0.0, 0
     for n, stage_cmds in enumerate(stages, 1):
         stage_cmds = with_resolved(stage_cmds, so_far, cli, tmp)
         cmds = so_far + stage_cmds
@@ -510,7 +515,7 @@ def run_test(cli, test, version, out, limit, tmp):
             rec.update(outcome="error", seconds=round(secs, 3), detail=err)
         else:
             stage_ms = sum(r.get("ms", 0) or 0 for r in res[len(so_far):len(cmds)] if isinstance(r, dict))
-            m, bad, skipped = check(test, n, res, len(cmds), prev_v, stage_ms, size)
+            m, bad, skipped = check(test, n, res, len(cmds), prev_v, stage_ms, size, prev_f)
             exp = values.TESTS[test][n]
             if "motion" in exp or "interference" in exp:
                 bad += check_assembly(exp, res[:len(cmds)], len(so_far))
@@ -518,7 +523,7 @@ def run_test(cli, test, version, out, limit, tmp):
                        detail="; ".join(bad))
             if skipped:
                 rec["probes_skipped"] = [list(k) for k in skipped]
-            prev_v = m["volume_mm3"]
+            prev_v, prev_f = m["volume_mm3"], m["faces"]
             spent += stage_ms / 1000
         with open(out, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")

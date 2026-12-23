@@ -1,4 +1,4 @@
-"""Expected values for every stage of the ten acid tests, worked out from the dimensions in TESTS.md.
+"""Expected values for every stage of the eleven acid tests, worked out from the dimensions in TESTS.md.
 
 Plain Python, no CAD program: each number is a closed form, a quadrature of an exact shape, or a
 window bounded by simpler shapes. Every pipeline imports this file and checks its results against it.
@@ -9,14 +9,25 @@ A stage's checks (any may be absent):
               ("delta", lo, hi)     the change from the previous stage's measured volume lies in [lo, hi],
                                     widened by DELTA_SLACK_REL x the previous total (measurement noise)
               ("window", lo, hi)    total volume lies in [lo, hi]
+              ("times", k)          total volume is k times the previous stage's measured volume, to SAME_REL
+                                    relative: a split, a move or a mirror changes no volume
   solid_vol   [V, ...]              each value is the volume of some solid, to EXACT_REL relative
   inside      [(x, y, z), ...]      points that must be inside the result
   outside     [(x, y, z), ...]      points that must be outside it
+  new_faces   (lo, hi)              the faces the stage adds, counted over the whole result. Only where the change
+                                    is too small for a volume or a probe to show it
 
-Programs report volume by numerical integration. EXACT_REL and DELTA_SLACK_REL leave room for that,
+volume_problems and face_problems apply the volume and face checks. Every harness calls them, so no program is
+held to a different rule.
+
+Programs report volume by numerical integration. EXACT_REL, SAME_REL and DELTA_SLACK_REL leave room for that,
 not for a different shape: a wrong shape shows in the probes, the body count, or a much larger error.
 
+The numbers in capitals (NOTCH1, HOLES4, ...) are integrals too heavy to repeat on every import. quadrature.py
+works each one out from the dimensions and compares it with the one here.
+
 python expected/values.py           prints the exact values
+python expected/quadrature.py       checks the integrals (needs numpy)
 python expected/values.py --poles   prints acid-2's outline as Bezier segments (control points)
 """
 import math
@@ -25,6 +36,7 @@ from math import acos, atan2, cos, pi, radians, sin, sqrt, tan
 
 EXACT_REL = 1e-5
 DELTA_SLACK_REL = 1e-6
+SAME_REL = 2e-5  # two measurements of one volume, each to EXACT_REL
 QR = 1 - pi / 4  # a round of radius r on a straight 90-degree edge removes QR * r**2 per unit length
 
 
@@ -160,50 +172,102 @@ def gauss_legendre(f, a, b, n=48, pieces=40):
     return total
 
 
+# ------------------------------------------------------------------ the checks every harness shares
+def volume_problems(exp, total, prev, solids):
+    """What is wrong with a stage's volumes: exp is the stage's entry in TESTS, total the result's volume, prev the
+    previous stage's measured volume (None if it has none) and solids each solid's volume."""
+    bad = []
+    v = exp.get("vol")
+    if v:
+        slack = DELTA_SLACK_REL * abs(prev or 0)
+        if v[0] == "exact" and not abs(total - v[1]) <= EXACT_REL * max(1.0, abs(v[1])):
+            bad.append("volume %.6f, expected %.6f" % (total, v[1]))
+        elif v[0] == "window" and not v[1] <= total <= v[2]:
+            bad.append("volume %.6f outside [%.6f, %.6f]" % (total, v[1], v[2]))
+        elif v[0] == "delta" and prev is not None and not v[1] - slack <= total - prev <= v[2] + slack:
+            bad.append("volume change %.6f outside [%.6f, %.6f]" % (total - prev, v[1], v[2]))
+        elif v[0] == "times" and prev is not None and not abs(total - v[1] * prev) <= SAME_REL * abs(v[1] * prev):
+            bad.append("volume %.6f, expected %.6f, %s" % (
+                total, v[1] * prev, "as before" if v[1] == 1 else "%g times the volume before" % v[1]))
+    for sv in exp.get("solid_vol", []):
+        if not any(abs((x or 0) - sv) <= EXACT_REL * max(1.0, sv) for x in solids):
+            bad.append("no solid of volume %.6f (have %s)" % (sv, ", ".join("%.6f" % (x or 0) for x in solids)))
+    return bad
+
+
+def face_problems(exp, faces, prev_faces):
+    """What is wrong with a stage's face count: faces and prev_faces are the whole result's, now and a stage earlier."""
+    if "new_faces" not in exp:
+        return []
+    if faces is None or prev_faces is None:
+        return ["the faces were not counted"]
+    lo, hi = exp["new_faces"]
+    n = faces - prev_faces
+    return [] if lo <= n <= hi else ["%d new faces, expected %d to %d" % (n, lo, hi)]
+
+
 # ------------------------------------------------------------------ acid-1 Seamstress
 _t1 = pi ** 2 * 30 * 64
 _bx = sqrt(30 ** 2 - 0.95001 ** 2)
+NOTCH1 = 1.539556  # what the notch takes out of the half torus
 A1 = {
     1: dict(bodies=1, vol=("exact", _t1), outside=[(30, 0, -0.5)], inside=[(30, 0, 4)]),
     2: dict(bodies=1, vol=("exact", _t1 + pi * 0.95 ** 2 * 1.9), inside=[(_bx, 0.95001, -1)]),
-    3: dict(bodies=1, vol=("delta", -pi * 0.7 ** 2 * 4, -1e-6), outside=[(0, 38.1, 0.5)], inside=[(0, 36.5, 0.5)]),
-    4: dict(bodies=1, vol=("delta", -QR * 0.64 * 2 * pi * (38 + 22) * 1.5, -1e-6), outside=[(-37.9, 0, 0.05)]),
+    3: dict(bodies=1, vol=("delta", -1.15 * NOTCH1, -0.85 * NOTCH1), outside=[(0, 38.1, 0.5)], inside=[(0, 36.5, 0.5)]),
+    # the tube curves away from the flat, so a round there takes more than on a straight edge
+    4: dict(bodies=1, vol=("delta", -QR * 0.64 * 2 * pi * (38 + 22) * 1.5, -QR * 0.64 * 2 * pi * (38 + 22)), outside=[(-37.9, 0, 0.05)]),
     5: dict(bodies=1, vol=("window", 3900, 4600), outside=[(-30, 0, 4)], inside=[(-30, 0, 7.7)]),
-    6: dict(bodies=1, vol=("delta", -30, -3), outside=[(30 * cos(radians(15)), 30 * sin(radians(15)), 7.7)]),
-    7: dict(bodies=2, vol=("delta", 0, 0), inside=[(-36.6, 0, 3.9), (-36.6, 0, 4.1)]),
-    8: dict(bodies=2, vol=("delta", 0, 0), inside=[(10000 - 30, 0, 7.7)], outside=[(10000 - 30, 0, 4)]),
+    # each hole goes through two 0.6 walls, both level at the centre circle
+    6: dict(bodies=1, vol=("delta", -12 * pi * 0.25 * 1.2 * 1.05, -12 * pi * 0.25 * 1.2 * 0.95), outside=[(30 * cos(radians(15)), 30 * sin(radians(15)), 7.7)]),
+    7: dict(bodies=2, vol=("times", 1), inside=[(-36.6, 0, 3.9), (-36.6, 0, 4.1)]),
+    8: dict(bodies=2, vol=("times", 1), inside=[(10000 - 30, 0, 7.7)], outside=[(10000 - 30, 0, 4)]),
 }
 
 # ------------------------------------------------------------------ acid-2 Spline bracelet
 SPLINE_PTS = [(60, 0), (42, 30), (0, 40), (-42, 30), (-60, 0), (-42, -28), (0, -35), (42, -28)]
 SPLINE = PeriodicSpline(SPLINE_PTS)
 SPLINE_AREA, SPLINE_PER = SPLINE.area_perimeter()
-# Spline solids: volume is a +-0.5% window only, because programs integrate B-spline volumes coarsely
-# (FreeCAD 1.1.4 reports this extrusion 0.15% low). The probes carry the exact checks.
+# Spline solids: volume is a +-0.5% window at first, because programs integrate B-spline volumes coarsely
+# (FreeCAD 1.1.4 reports this extrusion 0.15% low, 270 of 184,279). The changes a stage makes are smaller than the
+# body, so they get 15% and more. The probes carry the exact checks.
+_round2 = QR * 9 * SPLINE_PER
+_tan3 = tan(radians(3))
+_draft2 = SPLINE_PER * _tan3 * 25 ** 2 / 2 + pi * _tan3 ** 2 * 25 ** 3 / 3
+SHELL2 = 23180.856777  # the outline moved out by the draft, less the void 1.5 further in
 A2 = {
     1: dict(bodies=1, vol=("window", 25 * SPLINE_AREA * 0.995, 25 * SPLINE_AREA * 1.005),
             inside=[(0, 0, 12.5), (59.9, 0, 12.5)], outside=[(60.1, 0, 12.5), (54.85, 16.9, 12.5)]),
-    2: dict(bodies=1, outside=[(59.9, 0, 24.9)], inside=[(57, 0, 22)]),
-    3: dict(bodies=1, inside=[(30, 12, 34), (-30, -12, 34)]),
-    4: dict(bodies=1, inside=[(60.5, 0, 20)]),
-    5: dict(bodies=1, outside=[(0, 0, 10)], inside=[(0, 0, 24), (30, 12, 34)]),
-    6: dict(bodies=1, outside=[(30, 12, 30), (-30, -12, 24)]),
-    7: dict(bodies=2, outside=[(130, 12, 30)], inside=[(130, 0, 24)]),
-    8: dict(bodies=1, inside=[(80, 0, 2.5)]),
+    2: dict(bodies=1, vol=("delta", -1.15 * _round2, -0.85 * _round2), outside=[(59.9, 0, 24.9)], inside=[(57, 0, 22)]),
+    3: dict(bodies=1, vol=("delta", 0.85 * 4 * pi * 90, 1.15 * 4 * pi * 90), inside=[(30, 12, 34), (-30, -12, 34)]),
+    4: dict(bodies=1, vol=("delta", 0.8 * _draft2, 1.2 * _draft2), inside=[(60.5, 0, 20)]),
+    5: dict(bodies=1, vol=("window", 0.98 * SHELL2, 1.02 * SHELL2), outside=[(0, 0, 10)], inside=[(0, 0, 24), (30, 12, 34)]),
+    # each hole takes the 1.5 roof of its boss, and a ring from 1.5 to 2 off the 10 of boss wall below it
+    6: dict(bodies=1, vol=("delta", -1.02 * 94 * pi, -0.98 * 94 * pi), outside=[(30, 12, 30), (-30, -12, 24)]),
+    7: dict(bodies=2, vol=("times", 2), outside=[(130, 12, 30)], inside=[(130, 0, 24)]),
+    # the bar, 2500, less what lies in the two 1.5 walls it runs into: at least 75 each, more where they slant
+    8: dict(bodies=1, vol=("delta", 2500 - 2 * 75 * 1.5, 2500 - 2 * 75), inside=[(80, 0, 2.5)]),
 }
 
 # ------------------------------------------------------------------ acid-3 Hollow clockwork
 _m6_minor = 4.917 / 2
+_BORE3 = pi * _m6_minor ** 2 * 20
+# The basic M6 x 1 thread's groove: 60 degrees, out to the major radius 3, where it is 1/8 wide. Per mm of length.
+_open = lambda q: 1 / 8 + 2 * tan(radians(30)) * (3 - q)
+THREAD_M6 = gauss_legendre(lambda q: 2 * pi * q * _open(q), _m6_minor, 3, 8, 4)
+SHELL3 = 22253.926906  # with the thread's own offset left out
 A3 = {
     1: dict(bodies=1, vol=("exact", 144000.0)),
     2: dict(bodies=1, vol=("exact", 144108.0), inside=[(20, 20, 31)]),
-    3: dict(bodies=1, vol=("delta", -pi * 9 * 20, -pi * _m6_minor ** 2 * 20), outside=[(40, 30, 25), (40, 30, 12)]),
+    # The bore and the thread. A program may cut its thread to a tolerance class rather than the basic profile, and a
+    # class only makes an internal thread larger (Fusion's 6H takes 76, the basic profile 59.5): up to 80 passes.
+    # A V that is too narrow, or no thread at all, does not.
+    3: dict(bodies=1, vol=("delta", -_BORE3 - 80, -_BORE3 - 0.95 * 15 * THREAD_M6), outside=[(40, 30, 25), (40, 30, 12)]),
     4: dict(bodies=1, vol=("delta", -8 * pi * 1.25 ** 2 * 10 - 2 * pi * 1.25 ** 2 * 2, -8 * pi * 1.25 ** 2 * 10),
             outside=[(52, 30, 25)]),
     5: dict(bodies=1, vol=("delta", -pi * 1.5 ** 2 / 2 * 4, -pi * 1.5 ** 2 / 2 * 4),
             outside=[(1.5, 0.5, 29)], inside=[(0.005, 0.5, 29)]),
-    6: dict(bodies=1, vol=("window", 17000, 24000), outside=[(10, 10, 10)], inside=[(0.6, 10, 10)]),
-    7: dict(bodies=1, vol=("delta", -QR * 0.25 * 280 * 1.1, -1e-4), outside=[(79.95, 59.95, 29.95)]),
+    6: dict(bodies=1, vol=("window", 0.98 * SHELL3, 1.02 * SHELL3), outside=[(10, 10, 10)], inside=[(0.6, 10, 10)]),
+    7: dict(bodies=1, vol=("delta", -QR * 0.25 * 280 * 1.15, -QR * 0.25 * 280 * 0.85), outside=[(79.95, 59.95, 29.95)]),
 }
 
 # ------------------------------------------------------------------ acid-4 Crossfire
@@ -211,10 +275,12 @@ _r = 9
 _tri = 3 * pi * _r * _r * 40 - 3 * (16 / 3) * _r ** 3 + 8 * (2 - sqrt(2)) * _r ** 3
 _cyls = 2 * pi * 25 * 60 - circle_lens(5, 9.99999) * 60
 _sph_cap = pi * 1e-5 ** 2 * (3 * 5 - 1e-5) / 3
+HOLES4 = 39190.471286  # the cube less all seven holes
 A4 = {
     1: dict(bodies=1, vol=("exact", 64000.0)),
     2: dict(bodies=1, vol=("exact", 64000.0 - _tri), outside=[(0, 0, 0), (15, 0, 0)]),
-    3: dict(bodies=1, vol=("delta", -4 * pi * 16 * 40, -2000), outside=[(10, 10, 0), (15, 10, 0)]),
+    # 0.05% rather than EXACT_REL: FreeCAD integrates these crossing holes 0.018% low on the right shape
+    3: dict(bodies=1, vol=("window", 0.9995 * HOLES4, 1.0005 * HOLES4), outside=[(10, 10, 0), (15, 10, 0)]),
     4: dict(bodies=2, solid_vol=[_cyls], inside=[(30, 0, 0)]),
     5: dict(bodies=2, solid_vol=[_cyls + 4 / 3 * pi * 125 - _sph_cap], inside=[(26, 0, 39)]),
     6: dict(bodies=2, vol=("delta", -QR * 4 * 40 * 12, -QR * 4 * 36 * 12), outside=[(19.9, 19.9, 0)]),
@@ -227,8 +293,10 @@ A5 = {
     2: dict(bodies=1, vol=("exact", 6000 - 4 * QR * 1.3 ** 2 * 10), outside=[(1000.05, 1000.05, 1005)]),
     3: dict(bodies=1, vol=("delta", -QR * 1.29 ** 2 * 100, -QR * 1.29 ** 2 * (2 * 27.4 + 2 * 17.4) * 0.8),
             outside=[(1015, 1000.05, 1009.95)]),
-    4: dict(bodies=1, vol=("delta", -1e-3, 0)),
-    5: dict(bodies=1, vol=("delta", -1e-3, 0)),
+    # A bevel 0.00002 wide takes 5e-9 off the volume, less than a program can be asked to report, and no probe fits in
+    # it. The faces show it: one for the bevel, and at most one at each end. Bevelling the whole bottom loop adds 8.
+    4: dict(bodies=1, vol=("delta", -1e-3, 0), new_faces=(1, 3)),
+    5: dict(bodies=1, vol=("delta", -1e-3, 0), new_faces=(1, 3)),
     6: dict(bodies=1, vol=("window", _shell5 * 0.85, _shell5 * 1.05),
             outside=[(1015, 1010, 1005)], inside=[(1015, 1019.8, 1005)]),
 }
@@ -240,11 +308,15 @@ _sph = 4 / 3 * pi * 500 ** 3 - _cap
 _ring = pi ** 2 * 500 * 0.25
 _r1 = 0.5 - 1000 * tan(radians(0.02))
 _needle = pi * 1000 / 3 * (0.25 + 0.5 * _r1 + _r1 * _r1)
+# the ring's void: the half disc of radius 0.44 above 0.06, turned about Z
+_void6 = 2 * pi * 500 * (0.44 ** 2 * acos(0.06 / 0.44) - 0.06 * sqrt(0.44 ** 2 - 0.06 ** 2))
+# the pin is round: 0.057 is inside and 0.063 outside in every direction (a square one fails at the diagonals)
+_pin = lambda rad: [(rad * cos(radians(a)), rad * sin(radians(a)), 500.05) for a in range(0, 360, 45)]
 A6 = {
     1: dict(bodies=1, vol=("exact", _sph), outside=[(0, 0, 500.01)], inside=[(0, 0, 499.99)]),
-    2: dict(bodies=1, inside=[(0, 0, 500.05)], outside=[(0.07, 0, 500.05)]),
+    2: dict(bodies=1, inside=[(0, 0, 500.05)] + _pin(0.057), outside=_pin(0.063)),
     3: dict(bodies=2, solid_vol=[_ring], inside=[(500, 0, 600.25)]),
-    4: dict(bodies=2, outside=[(500, 0, 600.25)], inside=[(500, 0, 600.47)]),
+    4: dict(bodies=2, solid_vol=[_ring - _void6], outside=[(500, 0, 600.25)], inside=[(500, 0, 600.47)]),
     5: dict(bodies=3, solid_vol=[_needle], inside=[(0, 0, -1100)], outside=[(0.3, 0, -700)]),
     6: dict(bodies=2, inside=[(0, 0, -550)]),
 }
@@ -263,6 +335,9 @@ _Rt = _R7(200)
 _rim7 = _Rt * (2 * pi - 12 * acos((32 ** 2 + _Rt ** 2 - 25) / (2 * 32 * _Rt)))
 _holes7 = 6 * 5 * (2 * pi - 2 * acos((_Rt ** 2 - 32 ** 2 - 25) / (2 * 32 * 5)))
 _r108 = 1 / tan(radians(54)) - (pi - radians(108)) / 2
+SHELL7 = 288349.172121  # before the R 0.5 rounds, which take 11
+# In acid-7 and acid-8 the void runs round the outside corners of the holes. SHELL7 and SHELL8 take the offset faces on
+# to a sharp corner there; a program that rounds the corner instead keeps the wall too, with 0.1% and 0.9% less in it.
 A7 = {
     1: dict(bodies=1, vol=("exact", _cone)),
     2: dict(bodies=1, vol=("exact", _cone - 6 * pi * 25 * 50), outside=[(32, 0, 190)]),
@@ -270,25 +345,29 @@ A7 = {
             inside=[(30, 10, 100), (35.5, 0, 140)]),
     4: dict(bodies=1, vol=("delta", -QR * 0.25 * (_rim7 + _holes7) * 1.1, -_r108 * 0.25 * (_rim7 + _holes7) * 0.8),
             outside=[(35.0, 4.95, 199.95)]),
-    5: dict(bodies=1, outside=[(0, 0, 40)]),
+    5: dict(bodies=1, vol=("delta", -pi * 60 ** 2 * 80, -pi * 60 ** 2 * 80), outside=[(0, 0, 40)]),
     # Two bodies. The shell wraps the pocket in its own 2 wall, a liner at r 60-62 from z 0 to 80
     # with its roof up to z 82, and the only face that joined it to the outer wall is the bottom
     # face the shell removes. At z = 82 the outer wall's inside face is at 100 - 82 tan 18 deg
     # - 2 / cos 18 deg = 71.25, 9.25 clear of the liner (8.80 square to the wall), so the liner
     # stands free in the hollow (cad-acid-tests#1). Probes: in the liner's wall, and in that gap.
-    6: dict(bodies=2, outside=[(0, 0, 150), (66, 0, 40)], inside=[(0, 0, 199), (61, 0, 40)]),
+    6: dict(bodies=2, vol=("window", 0.997 * SHELL7, 1.001 * SHELL7), outside=[(0, 0, 150), (66, 0, 40)], inside=[(0, 0, 199), (61, 0, 40)]),
 }
 
 # ------------------------------------------------------------------ acid-8 Lattice drum
 _hole = pi * 9 * 20
+SHELL8 = 217299.263161
+_w8 = lambda z: (49 * cos(radians(7.5)), 49 * sin(radians(7.5)), z)  # in the drum's wall, midway between two holes
 A8 = {
     1: dict(bodies=1, vol=("exact", pi * 50 ** 2 * 120)),
     2: dict(bodies=1, vol=("delta", -24 * _hole, -24 * _hole * 0.99), outside=[(40, 0, 20)]),
     3: dict(bodies=1, vol=("delta", -4 * 24 * _hole, -4 * 24 * _hole * 0.99), outside=[(40, 0, 100)]),
     4: dict(bodies=1, vol=("delta", 7 * pi * 4 * 3, 7 * pi * 4 * 3), inside=[(30, 0, 122)]),
-    5: dict(bodies=1, outside=[(0, 0, 60)], inside=[(49, 0, 50)]),
-    6: dict(bodies=2, vol=("delta", 0, 0)),
-    7: dict(bodies=3),
+    5: dict(bodies=1, vol=("window", 0.99 * SHELL8, 1.001 * SHELL8), outside=[(0, 0, 60)], inside=[(49, 0, 50)]),
+    6: dict(bodies=2, vol=("times", 1), inside=[_w8(60.9), _w8(61.1)], outside=[(0, 0, 60.9), (0, 0, 61.1)]),
+    # the upper body runs from 61 to 123, so its mirror image runs from 157 to 219, bosses down
+    7: dict(bodies=3, inside=[(30, 0, 157.5), (0, 30, 157.5), _w8(210), _w8(218.9)],
+            outside=[(0, -30, 157.5), (0, 0, 200), _w8(219.1), (30, 0, 341.5)]),
 }
 
 
@@ -326,13 +405,25 @@ def _along(z, rad):
     return (rad * cos(ang), rad * sin(ang), z)
 
 
+def _quarter(p, k):
+    """The point turned k quarter turns about Z."""
+    for _ in range(k):
+        p = (-p[1], p[0], p[2])
+    return p
+
+
+ROUNDS9 = 14.815041  # what the R 1 rounds take, their ends not followed
+SHELL9 = 20897.398781
+
+
 A9 = {
     1: dict(bodies=1, vol=("exact", _loft), inside=[_along(10, 23), _along(50, 26)], outside=[_along(50, 26.3)]),
     2: dict(bodies=1, vol=("exact", _cut9), outside=[(0, 0, 50), (0, 18.4, 50)], inside=[_along(10, 23)]),
     3: dict(bodies=1, vol=("exact", _sphere9), outside=[(19.9, 19.9, 0.1)], inside=[_along(10, 23)]),
-    4: dict(bodies=1, vol=("delta", -60, -0.05)),
-    5: dict(bodies=1, outside=[_along(10, 23)], inside=[_along(10, 27)]),
-    6: dict(bodies=2, vol=("delta", 0, 0)),
+    4: dict(bodies=1, vol=("delta", -1.15 * ROUNDS9, -0.85 * ROUNDS9)),
+    5: dict(bodies=1, vol=("window", 0.9995 * SHELL9, 1.0005 * SHELL9), outside=[_along(10, 23)], inside=[_along(10, 27)]),
+    6: dict(bodies=2, vol=("times", 1), inside=[_quarter(_along(10, 27), k) for k in (1, 3)],
+            outside=[_quarter(_along(10, 23), k) for k in (1, 3)]),
 }
 
 # ------------------------------------------------------------------ acid-10 Near misses
@@ -348,16 +439,18 @@ A10 = {
     # in the groove at its mid-depth; past its floor; beside it at the same depth
     4: dict(bodies=1, outside=[(25, _h10 / 2, 25)], inside=[(25, 2 * _h10, 25), (15, _h10 / 2, 25)]),
     5: dict(bodies=1, vol=("delta", -4 * QR * 25 * 50, -4 * QR * 25 * 50), outside=[(0.1, 0.1, 25)]),
-    6: dict(bodies=1, vol=("delta", 0, 0),
+    6: dict(bodies=1, vol=("times", 1),
             outside=[(_F[0] + 25, _F[1] + _h10 / 2, 25), (_F[0] + 0.1, _F[1] + 0.1, 25)],
             inside=[(_F[0] + 25, _F[1] + 2 * _h10, 25), (_F[0] + 79, _F[1] + 25, 25)]),
 }
 
 # ------------------------------------------------------------------ acid-11 Orrery
+_ring11 = _t1 + pi * 0.95 ** 2 * 1.9 - NOTCH1
+_cam11 = (25 * SPLINE_AREA - _round2 + 4 * pi * 90) / 64 - pi * 6.25  # acid-2 at stage 3, scaled, less the axle hole
 A11 = {
-    1: dict(bodies=1, inside=[(-40, 0, 11), (0, 0, 5)]),
-    2: dict(bodies=2, inside=[(-10, 0, 34), (-70, 0, 34)]),
-    3: dict(bodies=3, inside=[(15.5, 0, 33)], outside=[(13.5, 0, 33)]),
+    1: dict(bodies=1, vol=("exact", 160000 + 2 * pi * 9 * 2), inside=[(-40, 0, 11), (0, 0, 5)]),
+    2: dict(bodies=2, vol=("delta", _ring11 - 1, _ring11 + 1), inside=[(-10, 0, 34), (-70, 0, 34)]),
+    3: dict(bodies=3, vol=("delta", 0.99 * _cam11, 1.01 * _cam11), inside=[(15.5, 0, 33)], outside=[(13.5, 0, 33)]),
     4: dict(),
     5: dict(motion=dict(ratio=-3, steps=[10 * k for k in range(36)], tol_deg=1e-6)),
     6: dict(interference="none"),

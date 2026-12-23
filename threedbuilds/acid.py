@@ -42,12 +42,14 @@ def part(lines, material=True):
 
 
 def assembly(uses):
-    """`uses`: (name, file and options, origin) of each part."""
+    """`uses`: (name, file and options, origin) of each part, and whether its base points the frame's way: a part
+    mirrored by `mirror: xy` has a base that points down, so facing it up would turn the mirrored part back over."""
     a = ["partdown 2", 'assembly "Test" {']
-    for n, f, o in uses:
+    for n, f, o, *way in uses:
+        same = way[0] if way else True
         a += [f"  use {n} = part({f})",
               f"  frame at_{n} = place(origin: [{', '.join(repr(c) for c in o)}], z: [0, 0, 1], x: [1, 0, 0])",
-              f"  joint j_{n} = fixed(at_{n}, {n}.base, same_way: true)"]
+              f"  joint j_{n} = fixed(at_{n}, {n}.base, same_way: {str(same).lower()})"]
     return "\n".join(a + ["}", ""])
 
 
@@ -218,7 +220,7 @@ def acid8():
     out = [{"main.part": part(l)} for l in s]
     half = part(["param half: count = 0 in 0..1"] + s[-1] + ["seam = split(by: xy(61), half: half)"])
     use = [("low", '"half.part", half: 0', (0, 0, 0)), ("high", '"half.part", half: 1', (0, 0, 0))]
-    for u in (use, use + [("copy", '"half.part", half: 1, mirror: xy', (0, 0, 280))]):
+    for u in (use, use + [("copy", '"half.part", half: 1, mirror: xy', (0, 0, 280), False)]):
         out.append({"half.part": half, "main.asm": assembly(u)})
     return out
 
@@ -379,25 +381,26 @@ def build(cad, files, work, extra=()):
     return vol, step, faults, lines
 
 
-def check(test, n, vol, sols, faults, prev):
+def faces(sols):
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+    n = 0
+    for s in sols:
+        e = TopExp_Explorer(s, TopAbs_FACE)
+        while e.More():
+            n += 1
+            e.Next()
+    return n
+
+
+def check(test, n, vol, sols, faults, prev, prev_faces=None):
     exp, bad = values.TESTS[test][n], []
     if faults:
         bad.append("not a valid solid, by its own check: " + " | ".join(faults)[:300])
     if "bodies" in exp and len(sols) != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (len(sols), exp["bodies"]))
-    v = exp.get("vol")
-    if v:
-        slack = values.DELTA_SLACK_REL * abs(prev or 0)
-        if v[0] == "exact" and abs(vol - v[1]) > values.EXACT_REL * max(1.0, abs(v[1])):
-            bad.append("volume %.6f, expected %.6f" % (vol, v[1]))
-        elif v[0] == "window" and not v[1] <= vol <= v[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (vol, v[1], v[2]))
-        elif v[0] == "delta" and prev is not None and not v[1] - slack <= vol - prev <= v[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (vol - prev, v[1], v[2]))
-    each = [volume(s) for s in sols] if exp.get("solid_vol") else []
-    for sv in exp.get("solid_vol", []):
-        if not any(abs(e - sv) <= values.EXACT_REL * max(1.0, sv) for e in each):
-            bad.append("no solid of volume %.6f (have %s)" % (sv, ", ".join("%.6f" % e for e in each)))
+    bad += values.volume_problems(exp, vol, prev, [volume(s) for s in sols] if exp.get("solid_vol") else [])
+    bad += values.face_problems(exp, faces(sols), prev_faces)
     for key, want in (("inside", "in"), ("outside", "out")):
         for p in exp.get(key, []):
             got = inside(sols, p)
@@ -483,7 +486,7 @@ def motion(cad, files, work, collide):
 
 
 def run(cad, test, emit, keep, version):
-    prev, stages, passed = None, TESTS[test](), 0
+    prev, prev_faces, stages, passed = None, None, TESTS[test](), 0
     for n, files in enumerate(stages, 1):
         t0 = time.time()
         with tempfile.TemporaryDirectory() as tmp:
@@ -496,9 +499,9 @@ def run(cad, test, emit, keep, version):
                     vol, step, faults, _ = build(cad, files, work)
                     s = time.time() - t0
                     sols = solids(step)
-                    bad = check(test, n, vol, sols, faults, prev)
-                    m = {"measured": {"bodies": len(sols), "volume_mm3": vol, "valid": not faults}}
-                    prev = vol
+                    bad = check(test, n, vol, sols, faults, prev, prev_faces)
+                    prev, prev_faces = vol, faces(sols)
+                    m = {"measured": {"bodies": len(sols), "volume_mm3": vol, "valid": not faults, "faces": prev_faces}}
                 emit(test, n, "fail" if bad else "pass", s, "; ".join(bad), m)
                 passed += not bad
                 if passed == len(stages):

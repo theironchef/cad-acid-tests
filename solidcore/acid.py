@@ -105,7 +105,7 @@ def input_for(test, harness):
     return inp
 
 
-def check(test, stage, meas, prev_volume):
+def check(test, stage, meas, prev_volume, prev_faces=None):
     """The CLI harness's checks (solidcraft/acid.py), on the kernel's measurements."""
     exp = values.TESTS[test][stage]
     vol = meas["volume_mm3"]
@@ -118,18 +118,8 @@ def check(test, stage, meas, prev_volume):
         bad.append("fails the kernel's validity check")
     if "bodies" in exp and m["bodies"] != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (m["bodies"], exp["bodies"]))
-    v = exp.get("vol")
-    if v:
-        slack = values.DELTA_SLACK_REL * abs(prev_volume or 0)
-        if v[0] == "exact" and abs(vol - v[1]) > values.EXACT_REL * max(1.0, abs(v[1])):
-            bad.append("volume %.6f, expected %.6f" % (vol, v[1]))
-        elif v[0] == "window" and not v[1] <= vol <= v[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (vol, v[1], v[2]))
-        elif v[0] == "delta" and prev_volume is not None and not v[1] - slack <= vol - prev_volume <= v[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (vol - prev_volume, v[1], v[2]))
-    for sv in exp.get("solid_vol", []):
-        if not any(abs(b - sv) <= values.EXACT_REL * max(1.0, sv) for b in meas["solid_volumes"] if b == b):
-            bad.append("no solid of volume %.6f" % sv)
+    bad += values.volume_problems(exp, vol, prev_volume, meas["solid_volumes"])
+    bad += values.face_problems(exp, meas.get("faces"), prev_faces)
     pts = [("inside", p) for p in exp.get("inside", [])] + [("outside", p) for p in exp.get("outside", [])]
     for (kind, p), got in zip(pts, meas["probes"]):
         if got != kind:
@@ -165,7 +155,7 @@ def run_test(exe, test, version, out, limit, harness, tmp, kernel_ops=False):
                          errors="replace")
     q = queue.Queue()
     threading.Thread(target=reader, args=(p.stdout, q), daemon=True).start()
-    prev_v = None
+    prev_v = prev_f = None
     n_stages = len(values.TESTS[test])
     for n in range(1, n_stages + 1):
         rec = {"pipeline": "solidcore-kernel" if kernel_ops else "solidcore", "version": version, "test": test,
@@ -195,13 +185,13 @@ def run_test(exe, test, version, out, limit, harness, tmp, kernel_ops=False):
                 rec.update(outcome="pass" if not bad else "fail", seconds=round(r["seconds"], 3),
                            detail="; ".join(bad), note=r.get("note"))
             else:
-                m, bad = check(test, n, r["measured"], prev_v)
+                m, bad = check(test, n, r["measured"], prev_v, prev_f)
                 rec.update(outcome="pass" if not bad else "fail", seconds=round(r["seconds"], 3), measured=m,
                            detail="; ".join(bad))
                 rec["measure_seconds"] = round(r["measure_seconds"], 3)
                 if r.get("note"):
                     rec["note"] = r["note"]
-                prev_v = m["volume_mm3"]
+                prev_v, prev_f = m["volume_mm3"], r["measured"].get("faces")
         rec["probe_method"] = PROBE_METHOD
         with open(out, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
