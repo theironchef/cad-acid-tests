@@ -19,9 +19,16 @@ The values are in [`expected/values.py`](expected/values.py). It is plain Python
 4. **Probe points:** listed points that must be inside, or outside, the result. They catch a feature that silently goes missing, which volume alone often cannot.
 5. **Volume, where one is given:**
    - **Exact:** to 1e-5 relative. It is a closed form or a high-order quadrature of the exact shape. For example, acid-9's sphere stage integrates the square cross-section intersected with the sphere's circle, height by height.
-   - **Window:** a bound from simpler shapes, where a round has no closed form.
+   - **Window:** a bound worked out from the shape without its smallest details, such as a round that has no closed form. The width covers what was left out: 0.05% to 2%.
    - **Change from the previous stage:** with slack of 1e-6 × the part's volume, for the program's own numerical integration.
-   - **Spline solids:** a ±0.5% window only. Programs integrate B-spline volumes coarsely; FreeCAD 1.1.4's is 0.15% low on acid-2's outline.
+   - **As before:** a split, a move or a mirror changes no volume, so the total must match the stage before (twice it, where a mirror doubles the body) to 2e-5 relative. That is two measurements of one shape, each to 1e-5.
+   - **Spline solids:** a ±0.5% window at first, and 15% or more on the changes. Programs integrate B-spline volumes coarsely; FreeCAD 1.1.4's is 0.15% low on acid-2's outline.
+   - **The thread:** the bore and at least 95% of the basic M6 × 1 groove, up to the larger groove of a tolerance class such as Fusion's 6H.
+6. **New faces, in acid-5's stages 4 and 5 only.** A 0.00002 bevel takes 5e-9 of the volume, too little to measure or probe, so the faces it adds are counted: one, and at most one more at each end. A bevel run round the whole bottom loop adds eight.
+
+The integrals too heavy for `values.py` to repeat on every import are worked out in [`expected/quadrature.py`](expected/quadrature.py), again from the dimensions alone. It needs numpy, and `python expected/quadrature.py` checks every number held in `values.py` against it. The volume and face rules are one pair of functions in `values.py` that every harness calls.
+
+**The checks were tightened on December 23, 2026.** Before that, a missing thread, a bevel or round that did nothing, a square pin, a mirrored body in the wrong place and a shell wall of the wrong thickness could pass, and a split could fail on a program's own measuring noise. Each program's current release was run again under these checks. Results of older releases were made under the earlier ones.
 
 ## How each program is run
 

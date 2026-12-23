@@ -40,7 +40,7 @@ def script(test, stage, action, probes=None, path=None):
     return LIB + "\n" + "".join("%s = %r\n" % (k, v) for k, v in head.items())
 
 
-def check(test, stage, m, prev_volume):
+def check(test, stage, m, prev_volume, prev_faces=None):
     exp = values.TESTS[test][stage]
     total = sum(m["solid_vols"])
     bad = []
@@ -48,25 +48,15 @@ def check(test, stage, m, prev_volume):
         bad.append("not a valid closed solid")
     if "bodies" in exp and m["bodies"] != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (m["bodies"], exp["bodies"]))
-    vol = exp.get("vol")
-    if vol:
-        slack = values.DELTA_SLACK_REL * abs(prev_volume or 0)
-        if vol[0] == "exact" and abs(total - vol[1]) > values.EXACT_REL * max(1.0, abs(vol[1])):
-            bad.append("volume %.6f, expected %.6f" % (total, vol[1]))
-        elif vol[0] == "window" and not vol[1] <= total <= vol[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (total, vol[1], vol[2]))
-        elif vol[0] == "delta" and prev_volume is not None and not vol[1] - slack <= total - prev_volume <= vol[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (total - prev_volume, vol[1], vol[2]))
-    for sv in exp.get("solid_vol", []):
-        if not any(abs(v - sv) <= values.EXACT_REL * max(1.0, sv) for v in m["solid_vols"]):
-            bad.append("no solid of volume %.6f (have %s)" % (sv, ", ".join("%.6f" % v for v in m["solid_vols"])))
+    bad += values.volume_problems(exp, total, prev_volume, m["solid_vols"])
+    bad += values.face_problems(exp, m["faces"], prev_faces)
     for p, w in zip(exp.get("inside", []), m["inside"]):
         if w != "in":
             bad.append("%r should be inside (is %s)" % (tuple(round(c, 6) for c in p), w))
     for p, w in zip(exp.get("outside", []), m["outside"]):
         if w != "out":
             bad.append("%r should be outside (is %s)" % (tuple(round(c, 6) for c in p), w))
-    return {"bodies": m["bodies"], "volume_mm3": total, "valid": m["valid"]}, bad
+    return {"bodies": m["bodies"], "volume_mm3": total, "valid": m["valid"], "faces": m["faces"]}, bad
 
 
 def run_test(c, test, out, limit, version, export):
@@ -79,7 +69,7 @@ def run_test(c, test, out, limit, version, export):
             f.write(json.dumps(rec) + "\n")
         print("  %s stage %d: %s %s" % (test, rec["stage"], rec["outcome"], rec.get("detail", "")[:200]), flush=True)
 
-    prev, built = None, False
+    prev, prev_faces, built = None, None, False
     for n in range(1, len(values.TESTS[test]) + 1):
         exp = values.TESTS[test][n]
         probes = {"inside": exp.get("inside", []), "outside": exp.get("outside", [])}
@@ -101,10 +91,10 @@ def run_test(c, test, out, limit, version, export):
         if secs > limit:
             emit({"stage": n, "outcome": "hang", "seconds": secs, "detail": "took %.0f s, over %d s" % (secs, limit)})
             break
-        m, bad = check(test, n, reply["measured"], prev)
+        m, bad = check(test, n, reply["measured"], prev, prev_faces)
         bad += reply.get("problems", [])
         emit({"stage": n, "outcome": "pass" if not bad else "fail", "seconds": secs, "measured": m, "detail": "; ".join(bad)})
-        prev = m["volume_mm3"]
+        prev, prev_faces = m["volume_mm3"], m["faces"]
     if len(passed) == len(values.TESTS[test]) and all(passed):
         mesh = os.path.join(render.MESHES, "%s-%s.stl" % (test, render.slug(version)))
         os.makedirs(render.MESHES, exist_ok=True)

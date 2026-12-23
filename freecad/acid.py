@@ -122,11 +122,13 @@ def draft(shape, side_pt, neutral_pt, angle, outward=True):
 
 
 def thread_cut(shape, centre, z0, length, r_minor, r_major, pitch):
-    """A modelled internal thread: a 60-degree V swept along a helix (Part helix + pipe shell), cut."""
+    """A modelled internal thread: the basic 60-degree profile, 1/8 of a pitch wide at the major radius, swept
+    along a helix (Part helix + pipe shell), cut. The profile starts 0.02 inside the bore, so that it cuts through."""
     helix = Part.makeHelix(pitch, length, r_minor)
     depth = r_major - (r_minor - 0.02)
-    hw = depth * math.tan(math.radians(30))
-    pts = [V(r_minor - 0.02, 0, -hw), V(r_major, 0, 0), V(r_minor - 0.02, 0, hw)]
+    crest = pitch / 16
+    hw = crest + depth * math.tan(math.radians(30))
+    pts = [V(r_minor - 0.02, 0, -hw), V(r_major, 0, -crest), V(r_major, 0, crest), V(r_minor - 0.02, 0, hw)]
     profile = Part.makePolygon(pts + [pts[0]])
     sweep = Part.Wire(helix).makePipeShell([profile], True, True)
     sweep.translate(V(centre[0], centre[1], z0))
@@ -141,14 +143,14 @@ def cut_all(shape, tools):
 def measure(shape):
     sols = shape.Solids
     valid = shape.isValid() and all(s.isValid() and all(sh.isClosed() for sh in s.Shells) for s in sols)
-    return {"bodies": len(sols), "volume_mm3": shape.Volume, "valid": bool(valid)}
+    return {"bodies": len(sols), "volume_mm3": shape.Volume, "valid": bool(valid), "faces": len(shape.Faces)}
 
 
 def inside(shape, pt):
     return any(s.isInside(V(*pt), 1e-7, True) for s in shape.Solids)
 
 
-def check(stage, shape, prev_volume):
+def check(stage, shape, prev_volume, prev_faces=None):
     exp = values.TESTS[TEST][stage]
     m = measure(shape)
     bad = []
@@ -156,19 +158,8 @@ def check(stage, shape, prev_volume):
         bad.append("not a valid closed solid")
     if "bodies" in exp and m["bodies"] != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (m["bodies"], exp["bodies"]))
-    vol = exp.get("vol")
-    if vol:
-        v = m["volume_mm3"]
-        slack = values.DELTA_SLACK_REL * abs(prev_volume or 0)
-        if vol[0] == "exact" and abs(v - vol[1]) > values.EXACT_REL * max(1.0, abs(vol[1])):
-            bad.append("volume %.6f, expected %.6f" % (v, vol[1]))
-        elif vol[0] == "window" and not vol[1] <= v <= vol[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (v, vol[1], vol[2]))
-        elif vol[0] == "delta" and prev_volume is not None and not vol[1] - slack <= v - prev_volume <= vol[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (v - prev_volume, vol[1], vol[2]))
-    for sv in exp.get("solid_vol", []):
-        if not any(abs(s.Volume - sv) <= values.EXACT_REL * max(1.0, sv) for s in shape.Solids):
-            bad.append("no solid of volume %.6f (have %s)" % (sv, ", ".join("%.6f" % s.Volume for s in shape.Solids)))
+    bad += values.volume_problems(exp, m["volume_mm3"], prev_volume, [s.Volume for s in shape.Solids])
+    bad += values.face_problems(exp, m["faces"], prev_faces)
     for p in exp.get("inside", []):
         if not inside(shape, p):
             bad.append("%r should be inside" % (tuple(round(c, 6) for c in p),))
@@ -559,7 +550,7 @@ def export_mesh(shape, path):
 
 def main():
     stages = BUILDERS[TEST]()
-    shape, prev_v, passed = None, None, 0
+    shape, prev_v, prev_f, passed = None, None, None, 0
     for n in range(1, len(values.TESTS[TEST]) + 1):
         with open(OUT + ".progress", "w") as f:
             f.write("%d %f\n" % (n, time.time()))
@@ -574,11 +565,11 @@ def main():
                   "detail": "%s: %s" % (type(e).__name__, str(e).strip()[:300])})
             break
         secs = round(time.time() - t0, 3)
-        m, bad = check(n, shape, prev_v)
+        m, bad = check(n, shape, prev_v, prev_f)
         bad += extra
         emit({"stage": n, "outcome": "pass" if not bad else "fail", "seconds": secs, "measured": m,
               "detail": "; ".join(bad)})
-        prev_v = m["volume_mm3"]
+        prev_v, prev_f = m["volume_mm3"], m["faces"]
         passed += not bad
     if passed == len(values.TESTS[TEST]) and os.environ.get("AT_MESH"):
         export_mesh(shape, os.environ["AT_MESH"])

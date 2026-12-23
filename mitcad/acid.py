@@ -286,7 +286,9 @@ def fillet(d, body, edges, r, tangent_chain=True):
 
 
 def shell(d, body, faces, t):
-    return d.add({"type": "shell", "body": body, "faces": faces, "inside": t, "outside": 0})
+    """Shell inward, taking away the named faces only: not the ones they run on into smoothly, which MitCad's Tangent
+    Chain would add."""
+    return d.add({"type": "shell", "body": body, "faces": faces, "inside": t, "outside": 0, "tangent_chain": False})
 
 
 def split(d, body, origin, normal, keep=None):
@@ -724,29 +726,19 @@ def check_assembly(exp, s):
     return bad
 
 
-def measure(d, test, stage, prev_volume):
+def measure(d, test, stage, prev_volume, prev_faces=None):
     exp = values.TESTS[test][stage]
     bodies = d.bodies()
     closed = all(b.get("kind") == "solid" for b in bodies)
     vol = sum(b.get("volume") or 0 for b in bodies)
-    m = {"bodies": len(bodies), "volume_mm3": vol, "valid": bool(closed)}
+    m = {"bodies": len(bodies), "volume_mm3": vol, "valid": bool(closed), "faces": sum(len(d.faces(b["uid"])) for b in bodies)}
     bad = []
     if not closed:
         bad.append("not a closed solid (%s)" % ", ".join(sorted({b.get("kind", "?") for b in bodies})))
     if "bodies" in exp and m["bodies"] != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (m["bodies"], exp["bodies"]))
-    v = exp.get("vol")
-    if v:
-        slack = values.DELTA_SLACK_REL * abs(prev_volume or 0)
-        if v[0] == "exact" and abs(vol - v[1]) > values.EXACT_REL * max(1.0, abs(v[1])):
-            bad.append("volume %.6f, expected %.6f" % (vol, v[1]))
-        elif v[0] == "window" and not v[1] <= vol <= v[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (vol, v[1], v[2]))
-        elif v[0] == "delta" and prev_volume is not None and not v[1] - slack <= vol - prev_volume <= v[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (vol - prev_volume, v[1], v[2]))
-    for sv in exp.get("solid_vol", []):
-        if not any(abs((b.get("volume") or 0) - sv) <= values.EXACT_REL * max(1.0, sv) for b in bodies):
-            bad.append("no solid of volume %.6f" % sv)
+    bad += values.volume_problems(exp, vol, prev_volume, [b.get("volume") for b in bodies])
+    bad += values.face_problems(exp, m["faces"], prev_faces)
     # probes: a cube at each point, its overlap with the result's bodies
     pts = [(kind, p) for kind in ("inside", "outside") for p in exp.get(kind, [])]
     if pts:
@@ -828,7 +820,7 @@ def run_test(cli, test, version, out, limit, render_it=True, write=True):
     d = Doc(mc, lambda: None if clock["end"] is None else clock["end"] - time.time())
     s = {}
     stages = BUILDERS[test](d, s)
-    prev_v, spent, passed = None, 0.0, 0
+    prev_v, prev_f, spent, passed = None, None, 0.0, 0
     try:
         for n, build in enumerate(stages, 1):
             rec = {"pipeline": "mitcad", "version": version, "test": test, "stage": n}
@@ -840,12 +832,12 @@ def run_test(cli, test, version, out, limit, render_it=True, write=True):
                 if secs > limit + spent * 2:
                     raise Hang()
                 exp = values.TESTS[test][n]
-                m, bad = measure(d, test, n, prev_v)
+                m, bad = measure(d, test, n, prev_v, prev_f)
                 if "motion" in exp or "interference" in exp:
                     bad += check_assembly(exp, s)
                 rec.update(outcome="pass" if not bad else "fail", seconds=round(secs, 3), measured=m,
                            detail="; ".join(bad))
-                prev_v = m["volume_mm3"]
+                prev_v, prev_f = m["volume_mm3"], m["faces"]
                 spent += secs
             except Hang:
                 rec.update(outcome="hang", seconds=limit, detail="no result within %d s" % limit)

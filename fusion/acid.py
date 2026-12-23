@@ -47,7 +47,9 @@ def VI(mm):
 
 
 def VA(deg):
-    return adsk.core.ValueInput.createByReal(math.radians(deg))
+    """An angle as the text a user would type. Given as a real, in radians, Fusion keeps it only to the decimals the
+    design displays: 1.300756 degrees became 1.3, and 0.02 became 0."""
+    return adsk.core.ValueInput.createByString("%.12f deg" % deg)
 
 
 def coll(items):
@@ -181,10 +183,15 @@ def draft(b, side_pt, neutral_pt, angle, outward):
     """Draft the face at side_pt about the plane face at neutral_pt. Fusion's pull direction depends on
     the neutral face; both directions are tried and the one that adds (outward) or removes volume is
     kept, as a user would flip it."""
-    v0 = volume(b)
+    v0, name = volume(b), b.name
     last = ""
+
+    def current():
+        """The body being drafted, as it is now: by its name, which a draft keeps, since its faces move."""
+        return next(x for x in bodies() if x.name == name)
+
     for flip in (False, True):
-        b = bodies()[0] if len(bodies()) == 1 else b
+        b = current()
         side, neutral = face_near(b, side_pt), face_near(b, neutral_pt)
         df = comp().features.draftFeatures
         di = df.createInput([side], neutral, False)
@@ -195,8 +202,7 @@ def draft(b, side_pt, neutral_pt, angle, outward):
         except Exception as e:  # noqa: BLE001  (a refused direction: try the other one)
             last = str(e)
             continue
-        nb = body_near(side_pt) or bodies()[0]
-        if (volume(nb) > v0) == outward:
+        if (volume(current()) > v0) == outward:
             return f
         last = "the draft went the wrong way"
         f.timelineObject.rollTo(True)
@@ -882,7 +888,7 @@ def measure(probes):
             return "in" if any(cube_inside(b, pt) for b in on) else "out"
         return "out"
 
-    return {"bodies": len(bs), "solid_vols": [volume(b) for b in bs],
+    return {"bodies": len(bs), "solid_vols": [volume(b) for b in bs], "faces": sum(b.faces.count for b in bs),
             "valid": all(b.isSolid for b in bs) and len(bs) > 0,
             "inside": [where(p) for p in probes.get("inside", [])],
             "outside": [where(p) for p in probes.get("outside", [])]}

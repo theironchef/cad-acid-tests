@@ -45,7 +45,7 @@ Conventions translated (each measured on SOLIDWORKS 2026 SP4.1):
   seam     a revolved face's parameter seam lies on +X when the revolve axis points +Z, on -X when it points -Z: acid-1's
            centerline is drawn downward, so the seam is TESTS.md's 0-degree seam (y = 0, x > 0), next to the boss.
   thread   a modelled M6 x 1: a right-handed helix of pitch 1 on the hole's minor circle over the top 15, and a swept
-           cut of the 60-degree V profile freecad/acid.py uses.
+           cut of the basic 60-degree profile freecad/acid.py uses.
   join     Merge result on the feature, which joins it to the bodies it touches; a separate body is a separate feature
            with Merge result off. A hole "through" a body is a Through All cut.
   rounds   tangent propagation off, with every edge listed (TESTS.md names the edges or loops).
@@ -1055,7 +1055,8 @@ def measure(state):
     pl = state.placed()
     vols = [body_volume(doc, b) for doc, b, _ in pl]
     faults = [body_faults(b) for _, b, _ in pl]
-    m = {"bodies": len(pl), "volume_mm3": sum(vols), "valid": all(not f for f in faults)}
+    m = {"bodies": len(pl), "volume_mm3": sum(vols), "valid": all(not f for f in faults),
+         "faces": sum(len(faces_of(b)) for _, b, _ in pl)}
     return m, vols, faults
 
 
@@ -1069,7 +1070,7 @@ def inside(state, p):
     return False
 
 
-def check(stage, state, prev_volume):
+def check(stage, state, prev_volume, prev_faces=None):
     exp = values.TESTS[TEST][stage]
     m, vols, faults = measure(state)
     bad = []
@@ -1077,19 +1078,8 @@ def check(stage, state, prev_volume):
         bad.append("not a valid closed solid")
     if "bodies" in exp and m["bodies"] != exp["bodies"]:
         bad.append("%d bodies, expected %d" % (m["bodies"], exp["bodies"]))
-    vol = exp.get("vol")
-    if vol:
-        v = m["volume_mm3"]
-        slack = values.DELTA_SLACK_REL * abs(prev_volume or 0)
-        if vol[0] == "exact" and abs(v - vol[1]) > values.EXACT_REL * max(1.0, abs(vol[1])):
-            bad.append("volume %.6f, expected %.6f" % (v, vol[1]))
-        elif vol[0] == "window" and not vol[1] <= v <= vol[2]:
-            bad.append("volume %.6f outside [%.6f, %.6f]" % (v, vol[1], vol[2]))
-        elif vol[0] == "delta" and prev_volume is not None and not vol[1] - slack <= v - prev_volume <= vol[2] + slack:
-            bad.append("volume change %.6f outside [%.6f, %.6f]" % (v - prev_volume, vol[1], vol[2]))
-    for sv in exp.get("solid_vol", []):
-        if not any(abs(s - sv) <= values.EXACT_REL * max(1.0, sv) for s in vols):
-            bad.append("no solid of volume %.6f (have %s)" % (sv, ", ".join("%.6f" % s for s in vols)))
+    bad += values.volume_problems(exp, m["volume_mm3"], prev_volume, vols)
+    bad += values.face_problems(exp, m["faces"], prev_faces)
     for p in exp.get("inside", []):
         if not inside(state, p):
             bad.append("%r should be inside" % (tuple(round(c, 6) for c in p),))
@@ -1266,8 +1256,8 @@ def acid3():
         s = p.sketch(p.face_at((30, 30, 30)), "Hole")
         s.circle((40, 30, 30), r_minor)
         p.cut(s.done(), "Hole", depth=20, direction=(0, 0, -1))
-        # the thread: a helix of pitch 1 on the minor circle from z = 15 to 30, and a swept cut of the 60-degree V
-        # profile freecad/acid.py uses, drawn in the plane y = 30 at the helix's start
+        # the thread: a helix of pitch 1 on the minor circle from z = 15 to 30, and a swept cut of the basic
+        # 60-degree profile freecad/acid.py uses, 1/8 wide at the major radius, in the plane y = 30 at the helix's start
         s = p.sketch(p.plane(p.front, 15, "Z15"), "Helix-circle")
         s.circle((40, 30, 15), r_minor)
         hc = s.done()
@@ -1276,9 +1266,10 @@ def acid3():
         if dist(start, (40 + r_minor, 30, 15)) > 1e-6 or not right_hand:
             raise RuntimeError("the helix starts at %r (right hand %s)" % (start, right_hand))
         depth = 3.0 - (r_minor - 0.02)
-        hw = depth * math.tan(math.radians(30))
+        hw = 1 / 16 + depth * math.tan(math.radians(30))
         s = p.sketch(p.plane(p.top, 30, "Y30"), "Thread-profile")
-        s.polygon([(40 + r_minor - 0.02, 30, 15 - hw), (43.0, 30, 15), (40 + r_minor - 0.02, 30, 15 + hw)])
+        s.polygon([(40 + r_minor - 0.02, 30, 15 - hw), (43.0, 30, 15 - 1 / 16), (43.0, 30, 15 + 1 / 16),
+                   (40 + r_minor - 0.02, 30, 15 + hw)])
         p.sweep_cut(s.done(), hx, "Thread")
         return p
 
@@ -1880,7 +1871,7 @@ def main():
             print("selftest: %d wrong %s" % (len(wrong), wrong), flush=True)
             return 1 if wrong else 0
         stages = BUILDERS[TEST]()
-        state, prev_v, passed = None, None, 0
+        state, prev_v, prev_f, passed = None, None, None, 0
         for n in range(1, len(values.TESTS[TEST]) + 1):
             progress(n)
             t0 = time.time()
@@ -1903,19 +1894,19 @@ def main():
                 break
             secs = round(time.time() - t0, 3)
             try:
-                m, bad = check(n, state, prev_v)
+                m, bad = check(n, state, prev_v, prev_f)
             except Exception as e:
                 traceback.print_exc()
                 emit({"stage": n, "outcome": "fail", "seconds": secs,
                       "detail": scrub("the checks could not be made: %s: %s" % (type(e).__name__, e))[:300]})
-                prev_v = None
+                prev_v = prev_f = None
                 continue
             bad += extra
             emit({"stage": n, "outcome": "pass" if not bad else "fail", "seconds": secs, "measured": m,
                   "detail": scrub("; ".join(bad))})
             print("%s %d %s %.3f s %s" % (TEST, n, "pass" if not bad else "fail", secs, "; ".join(bad)[:200]),
                   flush=True)
-            prev_v = m["volume_mm3"]
+            prev_v, prev_f = m["volume_mm3"], m["faces"]
             passed += not bad
         if passed == len(values.TESTS[TEST]) and os.environ.get("AT_MESH"):
             # The finished output for the site (tools/run_solidworks.py renders it), as one STL in model
