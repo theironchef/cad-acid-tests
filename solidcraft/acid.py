@@ -2,6 +2,7 @@
 
 usage: python solidcraft/acid.py <path to solidcraft-cli> [acid-1 ...] [--limit 300] [--out results/x.jsonl]
                                 [--version "SolidCraft 0.50.0 nightly 2026-11-26"] [--render-only]
+                                [--pipeline solidcraft-scx]
 
 Each stage is checked by running the script up to and including that stage, then:
   inspect.measure       bodies, closed flags and volumes;
@@ -21,6 +22,8 @@ When a test passes every stage, its finished output is exported (file.export, ST
 rendered by tools/render.py as docs/img/<test>-<version>.png, which the site shows beside the test's sketch.
 --render-only makes only those renders, for the tests the results file (--out) records as passing every stage
 for this version, and writes no results. --version sets the version label (a nightly's, say).
+--pipeline names the program the results belong to, for a SolidCraft build that has its own row on the
+scoreboard, such as Solidcraft SCX (SolidCraft on the scx kernel, from github.com/brett19/solidcraft).
 
 SolidCraft's draft angle is signed (positive tilts the face inward) and relative to the face's own taper
 on a cone, so the absolute angles in TESTS.md are converted here; the geometry asked for is the same.
@@ -43,6 +46,7 @@ import render  # noqa: E402  (numpy is needed only to draw, and only once a test
 
 PROBE = 0.0002
 SKIP_PROBES = {}
+PIPELINE = "solidcraft"
 
 
 def C(command, **params):
@@ -506,7 +510,7 @@ def run_test(cli, test, version, out, limit, tmp):
             if not (bigger and probe_refused(err, len(cmds))):
                 break
             size = bigger[0]
-        rec = {"pipeline": "solidcraft", "version": version, "test": test, "stage": n}
+        rec = {"pipeline": PIPELINE, "version": version, "test": test, "stage": n}
         if size != 0.0002:
             rec["probe_mm"] = size
         if err == "timeout":
@@ -537,10 +541,15 @@ def run_test(cli, test, version, out, limit, tmp):
 
 
 def main(argv):
+    global PIPELINE
     cli, args = argv[0], argv[1:]
     limit, out, label, only = 300, None, None, "--render-only" in args
     if only:
         args.remove("--render-only")
+    if "--pipeline" in args:
+        i = args.index("--pipeline")
+        PIPELINE = args[i + 1]
+        del args[i:i + 2]
     if "--version" in args:
         i = args.index("--version")
         label = args[i + 1]
