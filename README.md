@@ -32,7 +32,7 @@ The details are in [PLAN.md](PLAN.md).
 - [`TESTS.md`](TESTS.md): the eleven tests, acid-1 to acid-11, with why each exists, what it stresses in a kernel, and every dimension.
 - [`PLAN.md`](PLAN.md): conventions, checks, and how each program is run.
 - [`expected/values.py`](expected/values.py): the expected values and probe points for every stage.
-- `freecad/`, `fusion/`, `mitcad/`, `solidcraft/`, `solidworks/`: one harness per program.
+- `freecad/`, `fusion/`, `mitcad/`, `solidcraft/`, `solidworks/`, `threedbuilds/`: one harness per program.
 - `solidcore/`: the kernel-only harness for SolidCraft's kernel (below).
 - `results/`: one JSON line per program, version, test and stage.
 - `tools/`: `run_freecad.py`, `run_fusion.py`, `run_solidworks.py`, and `site.py`, which writes the scoreboard and the site in `docs/`; `reference.py` and `render.py` make the pictures (below).
@@ -45,6 +45,7 @@ python tools/run_fusion.py
 python solidcraft/acid.py <path to solidcraft-cli>
 python tools/run_solidworks.py
 python mitcad/acid.py <path to mitcad-cli>
+python threedbuilds/acid.py <command that runs the 3D Builds cli.mjs> --kernel <kernel name>
 python solidcore/acid.py
 python tools/reference.py
 python tools/site.py
