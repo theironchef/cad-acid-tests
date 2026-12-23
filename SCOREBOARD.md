@@ -8,9 +8,9 @@ Each cell is the number of stages passed before the first one that does not, out
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | SolidCraft 0.70.0 | **64/72** | [**8/8**](docs/img/acid-1-solidcraft-0.70.0.png) | [**8/8**](docs/img/acid-2-solidcraft-0.70.0.png) | 5/7 timeout | 3/6 wrong result | 3/6 refused | [**6/6**](docs/img/acid-6-solidcraft-0.70.0.png) | [**6/6**](docs/img/acid-7-solidcraft-0.70.0.png) | [**7/7**](docs/img/acid-8-solidcraft-0.70.0.png) | [**6/6**](docs/img/acid-9-solidcraft-0.70.0.png) | [**6/6**](docs/img/acid-10-solidcraft-0.70.0.png) | [**6/6**](docs/img/acid-11-solidcraft-0.70.0.png) |
 | Claude 3D Builds 62feb9d57f9f | **55/72** | [**8/8**](docs/img/acid-1-claude-3d-builds-62feb9d57f9f.png) | [**8/8**](docs/img/acid-2-claude-3d-builds-62feb9d57f9f.png) | [**7/7**](docs/img/acid-3-claude-3d-builds-62feb9d57f9f.png) | 3/6 wrong result | 3/6 wrong result | 1/6 wrong result | [**6/6**](docs/img/acid-7-claude-3d-builds-62feb9d57f9f.png) | [**7/7**](docs/img/acid-8-claude-3d-builds-62feb9d57f9f.png) | 4/6 wrong result | 2/6 wrong result | [**6/6**](docs/img/acid-11-claude-3d-builds-62feb9d57f9f.png) |
-| FreeCAD 26.3.0 | **46/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-freecad-26.3.0.png) | 4/6 refused | 3/6 wrong result | 2/6 wrong result | 4/7 wrong result | 4/6 refused | [**6/6**](docs/img/acid-10-freecad-26.3.0.png) | [**6/6**](docs/img/acid-11-freecad-26.3.0.png) |
-| Fusion 2707.1.23 | **60/72** | 6/8 wrong result | [**8/8**](docs/img/acid-2-fusion-2707.1.23.png) | 6/7 refused | [**6/6**](docs/img/acid-4-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-5-fusion-2707.1.23.png) | 4/6 wrong result | 2/6 wrong result | 5/7 wrong result | 5/6 wrong result | [**6/6**](docs/img/acid-10-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-11-fusion-2707.1.23.png) |
-| MitCad 0.95.0 | **59/72** | 4/8 refused | 3/8 refused | **7/7** | [**6/6**](docs/img/acid-4-mitcad-0.95.0.png) | 5/6 refused | [**6/6**](docs/img/acid-6-mitcad-0.95.0.png) | 3/6 refused | [**7/7**](docs/img/acid-8-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-9-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-10-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-11-mitcad-0.95.0.png) |
+| FreeCAD 26.3.0 | **45/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-freecad-26.3.0.png) | 3/6 wrong result | 3/6 wrong result | 2/6 wrong result | 4/7 wrong result | 4/6 refused | [**6/6**](docs/img/acid-10-freecad-26.3.0.png) | [**6/6**](docs/img/acid-11-freecad-26.3.0.png) |
+| Fusion 2707.1.23 | **71/72** | [**8/8**](docs/img/acid-1-fusion-2707.1.23.png) | [**8/8**](docs/img/acid-2-fusion-2707.1.23.png) | 6/7 refused | [**6/6**](docs/img/acid-4-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-5-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-6-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-7-fusion-2707.1.23.png) | [**7/7**](docs/img/acid-8-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-9-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-10-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-11-fusion-2707.1.23.png) |
+| MitCad 0.95.0 | **60/72** | 4/8 refused | 3/8 refused | **7/7** | [**6/6**](docs/img/acid-4-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-5-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-6-mitcad-0.95.0.png) | 3/6 refused | [**7/7**](docs/img/acid-8-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-9-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-10-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-11-mitcad-0.95.0.png) |
 | SOLIDWORKS 2027 SP0.0 | **53/72** | [**8/8**](docs/img/acid-1-solidworks-2027-sp0.0.png) | 3/8 refused | 5/7 refused | 4/6 wrong result | 3/6 refused | [**6/6**](docs/img/acid-6-solidworks-2027-sp0.0.png) | 5/6 refused | 4/7 wrong result | [**6/6**](docs/img/acid-9-solidworks-2027-sp0.0.png) | 3/6 refused | [**6/6**](docs/img/acid-11-solidworks-2027-sp0.0.png) |
 
 ## History
@@ -51,7 +51,7 @@ The table shows each program's latest version. Below, each program with more tha
 
 | Version | Total |
 |---|---|
-| FreeCAD 26.3.0 | 46/72 |
+| FreeCAD 26.3.0 | 45/72 |
 | FreeCAD 1.1.4 | 46/72 |
 
 ### Fusion
@@ -60,7 +60,7 @@ The table shows each program's latest version. Below, each program with more tha
 
 | Version | Total |
 |---|---|
-| Fusion 2707.1.23 | 60/72 |
+| Fusion 2707.1.23 | 71/72 |
 | Fusion 2706.1.17 | 60/72 |
 
 ### MitCad
@@ -69,7 +69,7 @@ The table shows each program's latest version. Below, each program with more tha
 
 | Version | Total |
 |---|---|
-| MitCad 0.95.0 | 59/72 |
+| MitCad 0.95.0 | 60/72 |
 | MitCad 0.94.0 | 59/72 |
 | MitCad 0.81.0 | 55/72 |
 | MitCad 0.78.0 | 48/72 |

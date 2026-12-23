@@ -456,15 +456,24 @@ def with_resolved(stage_cmds, so_far, cli, tmp):
     return stage_cmds
 
 
+# How finely a finished output is meshed for its picture. "fine" allows a chord of 5e-5 of the body's size: 0.05 mm on
+# acid-6's Ø1000 sphere, which leaves its Ø0.12 pin four-sided, and so does "finest" (measured on 0.70.0). acid-6 takes
+# the smallest chord the command accepts instead, without shaping the triangles, which spends its points elsewhere.
+MESH = {"acid-6": dict(chord=0.001, curved_faces="chord")}
+
+
 def render_finished(cli, test, version, cmds, limit, tmp):
     """Export the finished output of a test that passed every stage, and render it for the site."""
     mesh = os.path.join(render.MESHES, "%s-%s.stl" % (test, render.slug(version)))
     os.makedirs(render.MESHES, exist_ok=True)
     if os.path.exists(mesh):
         os.remove(mesh)
-    # file.export rather than run --out: its reply names any body it could not mesh, and "fine" keeps acid-6's
-    # Ø1 ring and needle round beside the Ø1000 sphere
-    res, err, _ = run_cli(cli, cmds + [C("file.export", path=mesh, quality="fine")], limit * 4 + 600, tmp)
+    # file.export rather than run --out: its reply names any body it could not mesh
+    for how in ([MESH[test]] if test in MESH else []) + [dict(quality="fine")]:  # an older release may not take MESH's
+        res, err, _ = run_cli(cli, cmds + [C("file.export", path=mesh, **how)], limit * 4 + 600, tmp)
+        if not err and os.path.exists(mesh):
+            break
+        print("%s: no mesh with %s (%s)" % (test, how, err or "no file"), flush=True)
     if err or not os.path.exists(mesh):
         print("%s: the finished output was not exported (%s)" % (test, err or "no file"), flush=True)
         return None
