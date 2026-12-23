@@ -922,6 +922,11 @@ def run(_context: str):
         opt.isBinaryFormat = True
         opt.isOneFilePerBody = False
         opt.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementHigh
+        if TEST == "acid-6":  # noqa: F821  with High, the flats along the Ø1000 ring put its Ø1 tube out of place
+            opt.meshRefinement = adsk.fusion.MeshRefinementSettings.MeshRefinementCustom
+            opt.surfaceDeviation = 0.005 * MM
+            opt.normalDeviation = math.radians(5)
+        out["mesh"] = [opt.surfaceDeviation / MM, math.degrees(opt.normalDeviation), opt.maximumEdgeLength / MM, opt.aspectRatio]
         em.execute(opt)
         out["exported"] = PATH  # noqa: F821
     elif ACTION == "close":  # noqa: F821
