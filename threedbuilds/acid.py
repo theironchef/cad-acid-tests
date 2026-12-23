@@ -11,7 +11,8 @@ What the program says itself: errors, "Fault found" (not a valid solid), the tot
 own check, printed unrounded) and, in acid-11, interference (`no_collisions`). Its command has
 no exact point test, so the solids are counted, measured one by one and probed in the STEP file
 it exports, read with Open CASCADE (`pip install cadquery-ocp`). A program that cannot export
-a stage has not built it.
+a stage has not built it. A test that passes every stage is meshed from that file and drawn by
+tools/render.py as docs/img/<test>-claude-3d-builds-<kernel>.png.
 """
 import argparse
 import json
@@ -26,6 +27,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "expected"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import render  # noqa: E402
 import values  # noqa: E402
 
 UP = 10 ** 9
@@ -321,6 +324,25 @@ def volume(s):
     return g.Mass()
 
 
+def picture(test, version, sols):
+    """Mesh the finished output and draw it for the site."""
+    from OCP.BRep import BRep_Builder
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.StlAPI import StlAPI_Writer
+    from OCP.TopoDS import TopoDS_Compound
+    whole, make = TopoDS_Compound(), BRep_Builder()
+    make.MakeCompound(whole)
+    for s in sols:
+        make.Add(whole, s)
+    BRepMesh_IncrementalMesh(whole, 0.05, False, 0.1, True)
+    os.makedirs(render.MESHES, exist_ok=True)
+    stl = os.path.join(render.MESHES, "%s-%s.stl" % (test, render.slug(version)))
+    writer = StlAPI_Writer()
+    writer.ASCIIMode = False
+    writer.Write(whole, stl)
+    render.render_completion(test, version, [stl])
+
+
 def inside(sols, p, tol=1e-9):
     from OCP.BRepClass3d import BRepClass3d_SolidClassifier
     from OCP.gp import gp_Pnt
@@ -460,8 +482,8 @@ def motion(cad, files, work, collide):
     return bad
 
 
-def run(cad, test, emit, keep):
-    prev, stages = None, TESTS[test]()
+def run(cad, test, emit, keep, version):
+    prev, stages, passed = None, TESTS[test](), 0
     for n, files in enumerate(stages, 1):
         t0 = time.time()
         with tempfile.TemporaryDirectory() as tmp:
@@ -478,6 +500,10 @@ def run(cad, test, emit, keep):
                     m = {"measured": {"bodies": len(sols), "volume_mm3": vol, "valid": not faults}}
                     prev = vol
                 emit(test, n, "fail" if bad else "pass", s, "; ".join(bad), m)
+                passed += not bad
+                if passed == len(stages):
+                    # acid-11's last stages turn the assembly, so its picture is of the design as it opens
+                    picture(test, version, solids(build(cad, files, work)[1]))
             except TimeoutError:
                 emit(test, n, "hang", LIMIT, "no result within %d s" % LIMIT, {})
                 return
@@ -512,7 +538,7 @@ def main():
                 f.writelines(json.dumps(r) + "\n" for r in done.get(t, []))
     for t in todo:
         done[t] = []
-        run(o.cad, t, emit, o.keep and os.path.abspath(o.keep))
+        run(o.cad, t, emit, o.keep and os.path.abspath(o.keep), version)
 
 
 if __name__ == "__main__":
