@@ -5,24 +5,24 @@
   "note": "the R 0.8 rounds are rolling-ball blends that stop at the notch rather than run around it",
   "check_stage": 8,
   "expected": [
-   3870.0,
-   4597.0
+   3888.1247797694305,
+   4589.255753124723
   ],
   "volume": 4352.94344822827,
-  "rel_err": 0.028213876987899,
+  "rel_err": 0.026954831468958124,
   "outside_rel": 0.0
  },
  "acid-2": {
   "image": "acid-2-sketch.png",
   "stage": 8,
   "note": "the spline outline is sampled; the R 3 round and the 3\u00b0 draft are blends of distances",
-  "check_stage": 1,
+  "check_stage": 8,
   "expected": [
-   183357.42451016864,
-   185200.21269620047
+   47107.04747566762,
+   49060.14079458262
   ],
-  "volume": 184276.91986590644,
-  "rel_err": 1.0303611085038341e-05,
+  "volume": 48078.29452144585,
+  "rel_err": 0.00011021667108283698,
   "outside_rel": 0.0
  },
  "acid-3": {
@@ -31,11 +31,11 @@
   "note": "the M6 thread is drawn as its plain \u00d84.917 hole; the R 0.5 rounds stop at the notch",
   "check_stage": 7,
   "expected": [
-   16983.475658581603,
-   23999.9999
+   21791.572920033494,
+   22686.23663484215
   ],
   "volume": 22252.09778269527,
-  "rel_err": 0.08590584275304897,
+  "rel_err": 0.0005932398825159153,
   "outside_rel": 0.0
  },
  "acid-4": {
@@ -44,11 +44,11 @@
   "note": "exact except the R 2 rounds' corners, which are a rounded cube's",
   "check_stage": 6,
   "expected": [
-   43205.27691410966,
-   49288.95765992722
+   48707.21725478943,
+   48787.611278703116
   ],
   "volume": 48731.3945446263,
-  "rel_err": 0.053717451018405436,
+  "rel_err": 0.00032862711511856774,
   "outside_rel": 0.0
  },
  "acid-5": {
@@ -81,40 +81,40 @@
   "image": "acid-7-sketch.png",
   "stage": 6,
   "note": "the R 0.5 round is a blend along the rim only, not around the six break-outs",
-  "check_stage": 4,
+  "check_stage": 6,
   "expected": [
-   3061164.6248174952,
-   3061176.4110647845
+   287484.12460463704,
+   288637.521293121
   ],
-  "volume": 3061207.951050738,
-  "rel_err": 1.2228364731348187e-05,
-  "outside_rel": 1.0303243732589408e-05
+  "volume": 287878.46297390293,
+  "rel_err": 0.0006330606609716228,
+  "outside_rel": 0.0
  },
  "acid-8": {
   "image": "acid-8-sketch.png",
   "stage": 7,
-  "note": "exact; a quarter is cut away to show the closed shell",
-  "check_stage": 4,
+  "note": "a quarter is cut away to show the closed shell, whose inside is rounded round the hole ends (0.9% less volume) where the programs run the offset faces on to a corner",
+  "check_stage": 6,
   "expected": [
-   874883.2885423,
-   875561.8725554753
+   215126.27052939002,
+   217516.56242416098
   ],
-  "volume": 874897.6042084836,
-  "rel_err": 0.00037130707962334256,
+  "volume": 215368.93203698046,
+  "rel_err": 0.004403098201316011,
   "outside_rel": 0.0
  },
  "acid-9": {
   "image": "acid-9-sketch.png",
   "stage": 6,
   "note": "the twisted faces' distance is approximate; the R 1 rounds are rolling-ball blends",
-  "check_stage": 4,
+  "check_stage": 6,
   "expected": [
-   36938.89179909979,
-   36998.841799099784
+   20886.950081609502,
+   20907.847480390497
   ],
-  "volume": 36982.772958873065,
-  "rel_err": 0.0003761586701818629,
-  "outside_rel": 0.0
+  "volume": 20873.06937765225,
+  "rel_err": 0.0011642311850731813,
+  "outside_rel": 0.0006642311850733012
  },
  "acid-10": {
   "image": "acid-10-sketch.png",

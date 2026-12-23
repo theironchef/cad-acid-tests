@@ -336,6 +336,8 @@ _rim7 = _Rt * (2 * pi - 12 * acos((32 ** 2 + _Rt ** 2 - 25) / (2 * 32 * _Rt)))
 _holes7 = 6 * 5 * (2 * pi - 2 * acos((_Rt ** 2 - 32 ** 2 - 25) / (2 * 32 * 5)))
 _r108 = 1 / tan(radians(54)) - (pi - radians(108)) / 2
 SHELL7 = 288349.172121  # before the R 0.5 rounds, which take 11
+# In acid-7 and acid-8 the void runs round the outside corners of the holes. SHELL7 and SHELL8 take the offset faces on
+# to a sharp corner there; a program that rounds the corner instead keeps the wall too, with 0.1% and 0.9% less in it.
 A7 = {
     1: dict(bodies=1, vol=("exact", _cone)),
     2: dict(bodies=1, vol=("exact", _cone - 6 * pi * 25 * 50), outside=[(32, 0, 190)]),
@@ -349,7 +351,7 @@ A7 = {
     # face the shell removes. At z = 82 the outer wall's inside face is at 100 - 82 tan 18 deg
     # - 2 / cos 18 deg = 71.25, 9.25 clear of the liner (8.80 square to the wall), so the liner
     # stands free in the hollow (cad-acid-tests#1). Probes: in the liner's wall, and in that gap.
-    6: dict(bodies=2, vol=("window", 0.999 * SHELL7, 1.001 * SHELL7), outside=[(0, 0, 150), (66, 0, 40)], inside=[(0, 0, 199), (61, 0, 40)]),
+    6: dict(bodies=2, vol=("window", 0.997 * SHELL7, 1.001 * SHELL7), outside=[(0, 0, 150), (66, 0, 40)], inside=[(0, 0, 199), (61, 0, 40)]),
 }
 
 # ------------------------------------------------------------------ acid-8 Lattice drum
@@ -361,7 +363,7 @@ A8 = {
     2: dict(bodies=1, vol=("delta", -24 * _hole, -24 * _hole * 0.99), outside=[(40, 0, 20)]),
     3: dict(bodies=1, vol=("delta", -4 * 24 * _hole, -4 * 24 * _hole * 0.99), outside=[(40, 0, 100)]),
     4: dict(bodies=1, vol=("delta", 7 * pi * 4 * 3, 7 * pi * 4 * 3), inside=[(30, 0, 122)]),
-    5: dict(bodies=1, vol=("window", 0.999 * SHELL8, 1.001 * SHELL8), outside=[(0, 0, 60)], inside=[(49, 0, 50)]),
+    5: dict(bodies=1, vol=("window", 0.99 * SHELL8, 1.001 * SHELL8), outside=[(0, 0, 60)], inside=[(49, 0, 50)]),
     6: dict(bodies=2, vol=("times", 1), inside=[_w8(60.9), _w8(61.1)], outside=[(0, 0, 60.9), (0, 0, 61.1)]),
     # the upper body runs from 61 to 123, so its mirror image runs from 157 to 219, bosses down
     7: dict(bodies=3, inside=[(30, 0, 157.5), (0, 30, 157.5), _w8(210), _w8(218.9)],

@@ -433,9 +433,13 @@ piece, and a part built far from the origin is drawn in its own frame.</p>
 <h2>How a stage is checked</h2>
 <p>Each stage must build within 300 s, leave valid closed solids and the stated number of bodies, and give the right
 answer at a few <em>probe points</em> that must be inside or outside the part. That is the exact check that catches a
-feature which silently goes missing. Where a closed form exists, the volume must match too. Programs integrate
-volume numerically, so a volume gets 1e-5 relative tolerance. Spline solids get a &plusmn;0.5%% window instead,
-because some programs integrate their volume coarsely: FreeCAD 1.1.4's is 0.15%% low on the acid-2 outline.</p>
+feature which silently goes missing. The volume, or the change in it, must match too. Programs integrate volume
+numerically, so an exact volume gets 1e-5 relative tolerance. A round or a shell without a closed form gets a window
+worked out from the dimensions, and so do spline solids, because some programs integrate their volume coarsely:
+FreeCAD 1.1.4's is 0.15%% low on the acid-2 outline. acid-5's 0.00002 bevel and round are too small to measure, so the
+faces they add are counted.</p>
+<p>The checks were tightened on December 23, 2026, and every program's latest version was run again under them. The earlier
+versions in the history were checked under the older, looser rules.</p>
 <p>Every test uses only built-in operations: solid modelling for acid-1 to acid-10, and the program's own assembly tools for acid-11 (in FreeCAD, its built-in Assembly workbench; in Fusion, joints and a motion link; in SOLIDWORKS, mates and Interference Detection). There is no sheet metal, and nothing from a plug-in or an add-on.
 The construction, the picks and the expected values are in the
 <a href="https://github.com/theironchef/cad-acid-tests">repository</a>: <code>TESTS.md</code>, <code>PLAN.md</code> and

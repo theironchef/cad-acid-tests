@@ -312,14 +312,22 @@ def acid8(x, y, z, n=7):
     return d
 
 
-def acid9_side(x, y, z):
+def acid9_square(x, y, z):
+    """How far (x, y) is outside the turned square at height z, within that level."""
     t = z / 100  # each corner moves straight to the corner 45 degrees further around
     wr, wi = 1 - t + t * math.sqrt(0.5), t * math.sqrt(0.5)
     ph = np.arctan2(wi, wr)
     h = 20 * np.hypot(wr, wi)
     c, s = np.cos(ph), np.sin(ph)
     u, v = x * c + y * s, -x * s + y * c
-    return rect(u, v, 0, 0, h, h) * 0.8  # the twist stretches distances: scaled to stay a lower bound
+    return rect(u, v, 0, 0, h, h)
+
+
+def acid9_side(x, y, z):
+    # the faces lean, so the distance within a level is longer than the one square to the face: divide by the slope
+    e = 1e-3
+    lean = (acid9_square(x, y, z + e) - acid9_square(x, y, z - e)) / (2 * e)
+    return acid9_square(x, y, z) / np.sqrt(1 + lean ** 2)
 
 
 def acid9(x, y, z, n=6):
@@ -363,7 +371,7 @@ SKETCHES = {"acid-1": acid1, "acid-2": acid2, "acid-3": acid3, "acid-4": acid4, 
 # The box each stage's volume is sampled in (local frame) and the grid step.
 VOLUME_BOX = {
     "acid-1": ((-38.2, -38.2, -2), (38.2, 38.2, 8.1), 0.12),
-    "acid-2": ((-61, -36, -0.5), (61, 41, 25.5), 0.25),
+    "acid-2": ((-62.5, -37.5, -0.5), (222.5, 42.5, 35.5), 0.25),
     "acid-3": ((-0.5, -0.5, -0.5), (80.5, 60.5, 32.5), 0.2),
     "acid-4": ((-20.5, -20.5, -30.5), (41.5, 20.5, 40.5), 0.2),
     "acid-5": ((-0.2, -0.2, -0.2), (30.2, 20.2, 10.2), 0.06),
@@ -382,7 +390,8 @@ NOTES = {
     "acid-5": "the 0.00002 chamfer and 0.000025 round are far below a pixel and left out",
     "acid-6": "exact; the ring and needle are too thin to see whole, so the insets zoom in",
     "acid-7": "the R 0.5 round is a blend along the rim only, not around the six break-outs",
-    "acid-8": "exact; a quarter is cut away to show the closed shell",
+    "acid-8": "a quarter is cut away to show the closed shell, whose inside is rounded round the hole ends (0.9% less "
+              "volume) where the programs run the offset faces on to a corner",
     "acid-9": "the twisted faces' distance is approximate; the R 1 rounds are rolling-ball blends",
     "acid-10": "the 0.00002 dips and groove are far below a pixel; drawn before the 1 km move",
     "acid-11": "the parts at the start of the motion; the ring and cam are acid-1 and acid-2 at stage 3",
@@ -402,6 +411,8 @@ def expected_volume(test, upto):
             lo, hi = v[1], v[2]
         elif v and v[0] == "delta" and lo is not None:
             lo, hi = lo + v[1], hi + v[2]
+        elif v and v[0] == "times" and lo is not None:
+            lo, hi = lo * v[1], hi * v[1]
         elif e.get("solid_vol") and lo is not None and e.get("bodies", 1) > 1:
             other = e["solid_vol"][0]
         else:
