@@ -11,9 +11,12 @@ Each cell is the number of stages passed before the first one that does not, out
 | FreeCAD 26.3.0 | **45/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-freecad-26.3.0.png) | 3/6 wrong result | 3/6 wrong result | 2/6 wrong result | 4/7 wrong result | 4/6 refused | [**6/6**](docs/img/acid-10-freecad-26.3.0.png) | [**6/6**](docs/img/acid-11-freecad-26.3.0.png) |
 | Fusion 2707.1.23 | **71/72** | [**8/8**](docs/img/acid-1-fusion-2707.1.23.png) | [**8/8**](docs/img/acid-2-fusion-2707.1.23.png) | 6/7 refused | [**6/6**](docs/img/acid-4-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-5-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-6-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-7-fusion-2707.1.23.png) | [**7/7**](docs/img/acid-8-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-9-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-10-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-11-fusion-2707.1.23.png) |
 | MitCad 0.95.0 | **60/72** | 4/8 refused | 3/8 refused | **7/7** | [**6/6**](docs/img/acid-4-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-5-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-6-mitcad-0.95.0.png) | 3/6 refused | [**7/7**](docs/img/acid-8-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-9-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-10-mitcad-0.95.0.png) | [**6/6**](docs/img/acid-11-mitcad-0.95.0.png) |
+| Solidcraft SCX g1204 | **48/72** | 4/8 refused | 4/8 refused | 4/7 refused | 2/6 refused | 3/6 refused | [**6/6**](docs/img/acid-6-solidcraft-scx-g1204.png) | 5/6 refused | 4/7 refused | 4/6 refused | [**6/6**](docs/img/acid-10-solidcraft-scx-g1204.png) | [**6/6**](docs/img/acid-11-solidcraft-scx-g1204.png) |
 | SOLIDWORKS 2027 SP0.0 \* | **53/72** | [**8/8**](docs/img/acid-1-solidworks-2027-sp0.0.png) | 3/8 refused | 5/7 refused | 4/6 wrong result | 3/6 refused | [**6/6**](docs/img/acid-6-solidworks-2027-sp0.0.png) | 5/6 refused | 4/7 wrong result | [**6/6**](docs/img/acid-9-solidworks-2027-sp0.0.png) | 3/6 refused | [**6/6**](docs/img/acid-11-solidworks-2027-sp0.0.png) |
 
 \* SOLIDWORKS 2027 SP0.0: graded under the checks used before December 23, 2026, and not run again yet.
+
+Solidcraft SCX g1204: a pre-release test build of SolidCraft on scx, a new geometry kernel, not a SolidCraft release.
 
 ## History
 

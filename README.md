@@ -5,6 +5,7 @@ Eleven deliberately hard parts and assemblies for checking how well a CAD kernel
 This is a comparison: how well does each CAD program build the same hard models? The tests are run on:
 
 - **SolidCraft:** every minor release from 0.20.0 to 0.44.0, plus 0.44.1, as a baseline. After that, every new release.
+- **Solidcraft SCX:** test builds of SolidCraft on scx, a new geometry kernel, from [brett19/solidcraft](https://github.com/brett19/solidcraft/releases). It has its own row and is run by the same harness as SolidCraft: `python solidcraft/acid.py <cli> --pipeline solidcraft-scx --version "Solidcraft SCX g1204" --out results/solidcraft-scx-g1204.jsonl`, where g1204 is the build's gate number.
 - **FreeCAD:** run as a separate program through its public Python API.
 - **SOLIDWORKS:** run as a separate program through its COM API, with its core features only.
 - **Fusion:** built from [PLAN.md](PLAN.md), with the version recorded. Other programs can be added the same way.
