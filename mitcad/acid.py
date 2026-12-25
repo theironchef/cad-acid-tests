@@ -797,7 +797,7 @@ def selftest(cli):
 # ------------------------------------------------------------------ running
 def version_of(cli):
     out = subprocess.run([cli, "--version"], capture_output=True, text=True, timeout=120).stdout.strip()
-    return out.split()[-1]
+    return out.splitlines()[0].split()[-1]  # 0.96.0 adds a second line, "trial identity: off"
 
 
 def export_mesh(d, test, version, ws):
