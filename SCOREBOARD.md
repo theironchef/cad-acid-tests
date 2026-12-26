@@ -6,7 +6,7 @@ Each cell is the number of stages passed before the first one that does not, out
 
 | Program | Total | [acid-1](docs/img/acid-1-sketch.png) | [acid-2](docs/img/acid-2-sketch.png) | [acid-3](docs/img/acid-3-sketch.png) | [acid-4](docs/img/acid-4-sketch.png) | [acid-5](docs/img/acid-5-sketch.png) | [acid-6](docs/img/acid-6-sketch.png) | [acid-7](docs/img/acid-7-sketch.png) | [acid-8](docs/img/acid-8-sketch.png) | [acid-9](docs/img/acid-9-sketch.png) | [acid-10](docs/img/acid-10-sketch.png) | [acid-11](docs/img/acid-11-sketch.png) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| SolidCraft 0.72.0 | **64/72** | [**8/8**](docs/img/acid-1-solidcraft-0.72.0.png) | [**8/8**](docs/img/acid-2-solidcraft-0.72.0.png) | 5/7 timeout | 3/6 wrong result | 3/6 refused | [**6/6**](docs/img/acid-6-solidcraft-0.72.0.png) | [**6/6**](docs/img/acid-7-solidcraft-0.72.0.png) | [**7/7**](docs/img/acid-8-solidcraft-0.72.0.png) | [**6/6**](docs/img/acid-9-solidcraft-0.72.0.png) | [**6/6**](docs/img/acid-10-solidcraft-0.72.0.png) | [**6/6**](docs/img/acid-11-solidcraft-0.72.0.png) |
+| SolidCraft 0.73.0 | **64/72** | [**8/8**](docs/img/acid-1-solidcraft-0.73.0.png) | [**8/8**](docs/img/acid-2-solidcraft-0.73.0.png) | 5/7 timeout | 3/6 wrong result | 3/6 refused | [**6/6**](docs/img/acid-6-solidcraft-0.73.0.png) | [**6/6**](docs/img/acid-7-solidcraft-0.73.0.png) | [**7/7**](docs/img/acid-8-solidcraft-0.73.0.png) | [**6/6**](docs/img/acid-9-solidcraft-0.73.0.png) | [**6/6**](docs/img/acid-10-solidcraft-0.73.0.png) | [**6/6**](docs/img/acid-11-solidcraft-0.73.0.png) |
 | Claude 3D Builds 62feb9d57f9f | **55/72** | [**8/8**](docs/img/acid-1-claude-3d-builds-62feb9d57f9f.png) | [**8/8**](docs/img/acid-2-claude-3d-builds-62feb9d57f9f.png) | [**7/7**](docs/img/acid-3-claude-3d-builds-62feb9d57f9f.png) | 3/6 wrong result | 3/6 wrong result | 1/6 wrong result | [**6/6**](docs/img/acid-7-claude-3d-builds-62feb9d57f9f.png) | [**7/7**](docs/img/acid-8-claude-3d-builds-62feb9d57f9f.png) | 4/6 wrong result | 2/6 wrong result | [**6/6**](docs/img/acid-11-claude-3d-builds-62feb9d57f9f.png) |
 | FreeCAD 26.3.0 | **45/72** | 3/8 refused | 3/8 refused | 5/7 refused | [**6/6**](docs/img/acid-4-freecad-26.3.0.png) | 3/6 wrong result | 3/6 wrong result | 2/6 wrong result | 4/7 wrong result | 4/6 refused | [**6/6**](docs/img/acid-10-freecad-26.3.0.png) | [**6/6**](docs/img/acid-11-freecad-26.3.0.png) |
 | Fusion 2707.1.23 | **71/72** | [**8/8**](docs/img/acid-1-fusion-2707.1.23.png) | [**8/8**](docs/img/acid-2-fusion-2707.1.23.png) | 6/7 refused | [**6/6**](docs/img/acid-4-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-5-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-6-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-7-fusion-2707.1.23.png) | [**7/7**](docs/img/acid-8-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-9-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-10-fusion-2707.1.23.png) | [**6/6**](docs/img/acid-11-fusion-2707.1.23.png) |
@@ -28,6 +28,7 @@ The table shows each program's latest version. Below, each program with more tha
 
 | Version | Total |
 |---|---|
+| SolidCraft 0.73.0 | 64/72 |
 | SolidCraft 0.72.0 | 64/72 |
 | SolidCraft 0.71.0 | 64/72 |
 | SolidCraft 0.70.0 | 64/72 |
